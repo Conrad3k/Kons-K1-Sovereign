@@ -17,6 +17,7 @@
 #include "k1_teraz.h"
 #include "k1_uslugi.h"
 #include "pas_warstwy.h"
+#include "cien.h" /* CIEN: the shadow's margin around windows */
 #include "prost.h"
 #include "zalegle.h"
 
@@ -28,7 +29,6 @@
 #define MAKS_POW 48
 #define MAKS_PROST 16
 #define KROK_STRZALEK 20
-#define CIEN 28           /* shadow margin around windows */
 #define MAKS_BLEDOW 50    /* invalid messages before a client is disconnected */
 #define MAKS_OKIEN_KLIENTA 4
 #define MAKS_TRYBOW_LISTY 64 /* distinct sizes collected from the connector */

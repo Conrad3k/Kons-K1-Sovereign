@@ -38,6 +38,8 @@ struct dysk {
 extern struct dysk dyski[K1_INST_DYSKI_MAKS];
 extern int32_t sb, sbk, sb_prawdziwy, sb_wynik; /* Secure Boot (SB_STAN); sb = -1: not known yet */
 extern int raid; /* 0.28.0: no disk, but a storage controller in RAID mode (INST_LISTA e) */
+#define ZRODLO_BEZ_UEFI 3 /* zrodlo (0.33.8): K1 would not start from the disk, so no list: what to switch on instead */
+extern int z_plyty; /* the system to copy is K1's disc in a drive, not a stick (0.33.6, ADR 0136) */
 extern int n_dyskow, zrodlo, wybrany, procent, etap, wynik, wpis; /* wpis: K1_WPIS_* (0.14.8 step 1) */
 extern char pole[64];                           /* the "USUŃ" field */
 extern size_t pole_dl;
@@ -115,6 +117,17 @@ void rysuj_obok(struct k1_obraz *o, const struct k1_motyw *m);
 enum { OCENA_CALY, OCENA_PUSTY, OCENA_OBOK, OCENA_PARTYCJA, OCENA_CIASNO, OCENA_K1, OCENA_RESZTKA };
 int ocena_dysku(int i, char *b, size_t n);
 int najlepszy_dysk(void); /* the disk chosen at first; -1 none */
+
+/* awaria.c (0.33.6, ADR 0135): what went wrong and the report; a disk silent for long */
+struct k1_komunikat;
+void awaria_wynik(const struct k1_komunikat *k);        /* INST_WYNIK a < 0 of the job */
+int awaria_raport_mozna(void);                          /* 0: a report is being written */
+void awaria_raport(void);                               /* asked for */
+void awaria_raport_wynik(const struct k1_komunikat *k); /* INST_WYNIK b = K1_INST_RAPORT */
+void postep_ruch(void);                                 /* the writing program moved on */
+int postep_milczy(void);                                /* seconds of silence worth telling, or 0 */
+void rysuj_milczenie(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
+void rysuj_blad(struct k1_obraz *o, const struct k1_motyw *m);
 
 /* ekrany.c */
 void rysuj(struct k1_obraz *o, const struct k1_motyw *m);

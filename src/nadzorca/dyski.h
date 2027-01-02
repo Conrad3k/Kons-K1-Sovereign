@@ -39,8 +39,6 @@ struct k1_pendrive {
     uint64_t bajty, kolejny;
 };
 int k1_pendrive_spis(const char *sys, struct k1_pendrive *w, int maks); /* how many there are, at most `maks` */
-/* The first of them, for the report (0.13.4): its name into `out`; 1 found, 0 none. */
-int k1_pendrive_znajdz(const char *sys, char out[32]);
 
 /* A partition as sysfs describes it (0.8.0 step 5: K1-DANE to the end of the stick): its disk, the disk's logical
  * sector size, the partition number, start and length and the disk's size — in 512-byte units, as sysfs gives them.

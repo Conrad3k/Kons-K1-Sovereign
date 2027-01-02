@@ -2,9 +2,11 @@
  *
  * One card at a time: of the cards with a driver that join networks (sysfs class/net/<card>/phy80211, nl80211: a station)
  * the one k1_wifi_wybor() names — a card on USB before the built-in one. A card on USB plugged into a working K1 waits for
- * the owner's consent first, like a wired one (siec_zgoda.c, RYZYKA R66): until then it is not switched on, so its radio is
+ * the owner's consent first, like a wired one (zgoda_usb.c, RYZYKA R66): until then it is not switched on, so its radio is
  * silent and nothing from the air reaches its driver. All of them go to the list in Ustawienia → Sieć. */
 #include "nadzorca.h"
+
+#include "k1_urz_wejscia.h"
 
 #include <net/if.h>
 
@@ -56,7 +58,7 @@ static int zgoda(int kat, const char *nazwa, int nr, uint32_t id)
     snprintf(p, sizeof p, "%s/address", nazwa);
     if (k1_czytaj_plik(kat, p, v, sizeof v) < 0 || k1_siec_mac_z_tekstu(v, mac) != 0)
         return 0;
-    return siec_zgoda(nazwa, id, mac);
+    return zgoda_usb(K1_URZ_KARTA_SIECI, nazwa, id, mac);
 }
 
 int wifi_karta_wybrana(int kat, char *nazwa)

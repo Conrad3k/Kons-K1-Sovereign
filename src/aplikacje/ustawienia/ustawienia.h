@@ -207,6 +207,7 @@ int akt_galaz_klik(int32_t x, int32_t y, int beta, int *nowa);
 int akt_galaz_zamknij(void);
 
 /* dzwiek.c (0.12.0 step 2): Ustawienia → Dźwięk, a client of the sound service (its channel: kanaly[3]) */
+void dzwiek_usb(int32_t bity); /* DZWIEK_USB: what the cards from USB do not do (K1_DZW_USB_*) */
 void dzwiek_kanal(int fd);  /* DZWIEK_KANAL from nadzorca (fd 4): the caller closes `fd` */
 void dzwiek_dane(void);     /* what the sound service said */
 void dzwiek_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
@@ -269,6 +270,7 @@ int powiad_klik(int32_t x, int32_t y);       /* 1 = handled */
 void informacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m);
 int informacje_najechanie(int32_t x, int32_t y);         /* 0.13.0 step 4: the report's button; x < 0: none; 1 = redraw */
 int informacje_klik(int32_t x, int32_t y);               /* 1 = handled */
+void informacje_brak(int32_t rodzaje, int32_t ile);      /* SPRZET_BRAK from nadzorca */
 void informacje_wynik(int32_t wynik, int32_t plik);      /* INST_WYNIK b=K1_INST_RAPORT from nadzorca */
 
 /* miejsce.c */

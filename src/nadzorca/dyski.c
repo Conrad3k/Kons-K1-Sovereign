@@ -263,16 +263,6 @@ int k1_pendrive_spis(const char *sys, struct k1_pendrive *w, int maks)
     return n;
 }
 
-int k1_pendrive_znajdz(const char *sys, char out[32])
-{
-    struct k1_pendrive p;
-    int n = k1_pendrive_spis(sys, &p, 1);
-    memset(out, 0, 32);
-    if (n > 0)
-        memcpy(out, p.nazwa, sizeof p.nazwa);
-    return n > 0;
-}
-
 int k1_czesc_opis(const char *sys, const char *czesc, struct k1_czesc *c)
 {
     char p[320];

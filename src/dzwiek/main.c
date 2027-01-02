@@ -32,6 +32,7 @@
 
 #include "dzwiek.h"
 #include "k1_dzw_tor.h"
+#include "k1_kanal.h"
 #include "k1_klatka.h"
 #include "k1_komunikat.h"
 #include "k1_log.h"
@@ -47,17 +48,39 @@ static struct {
     unsigned long ograniczone, zle_probki;
 } minuta;                                       /* what the log said last (once a minute while it plays) */
 
+/* A card from USB, just plugged in, that does not take the sound of K1: nadzorca hears it at once and gives the service the
+ * computer's own card instead (dzwiek_karta.c) — K1 would be silent otherwise. 1: refused. */
+static int odmowa(int wezel)
+{
+    static unsigned sprawdzone; /* the nodes come again after each sleep: once is enough */
+    int gra = wezel == K1_DZW_WEZEL_ODTWARZANIE;
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_DZWIEK_ODMOWA, 0, wezel, 0, 0, 0, 0);
+    if (!kontrolki_usb(!gra) || (sprawdzone & 1u << wezel))
+        return 0;
+    sprawdzone |= 1u << wezel;
+    if ((gra ? karta_pasuje() : nagr_pasuje()) == 0)
+        return 0;
+    k1_log(TAG, "karta z USB nie %s w 48 kHz%s — mówię nadzorcy", gra ? "gra" : "nagrywa", gra ? ", stereo" : "");
+    return k1_kanal_wyslij(FD_NADZORCA, &k, sizeof k, -1) == 0;
+}
+
 static void karta_od_nadzorcy(const struct k1_komunikat *m, int fd)
 {
-    if (m->a == K1_DZW_WEZEL_KONTROLKI) {
+    switch (m->a) {
+    case K1_DZW_WEZEL_KONTROLKI:
         kontrolki_przyjmij(fd);
         return;
-    }
-    if (m->a == K1_DZW_WEZEL_NAGRYWANIE) { /* 0.13.5: the microphone */
-        mikrofon_przyjmij(fd, m->b, m->c);
+    case K1_DZW_WEZEL_KONTROLKI_MIK:
+        kontrolki_mikrofonu(fd);
         return;
+    case K1_DZW_WEZEL_NAGRYWANIE: /* 0.13.5: the microphone */
+        mikrofon_przyjmij(fd, m->b, m->c);
+        odmowa(m->a);
+        return;
+    default:
+        break;
     }
-    if (karta_przyjmij(fd, m->b, m->c) == 0) {
+    if (karta_przyjmij(fd, m->b, m->c) == 0 && !odmowa(m->a)) {
         int byla = stan_karty == K1_DZW_KARTA_JEST;
         stan_karty = K1_DZW_KARTA_JEST;
         cisza_od = k1_teraz();

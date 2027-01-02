@@ -71,7 +71,7 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `katalog-sklepu.py` | (ADR 0094) Store catalogue for a channel in the `k1-sklep` release: `plan` (apps missing an entry for their version and the tree's base compatibility), `zloz` (rebuilds the catalogue: new entries, at most two older compatibilities, signs it; prints images to upload; with `en` — English catalogue based on the default one), `odbij` (mirrors Main entries into the Beta catalogue without rolling back versions), `sprzataj` (removes images unreferenced for more than 8 days); uses `narzedzia/wydanie` (`sklep`, `pokaz-sklep`) |
 | `zbuduj-k1efi.sh` | sealed kernel `k1.efi` (command line from `jadro/cmdline-wydanie` and core embedded inside), Secure Boot signature (ADR 0022); ADR 0059: also builds `k1-test.efi` with `console=ttyS0` — only for release test builds |
 | `zbuduj-usb.sh` | USB stick image: K1-EFI in format 2 (A/B, grubenv, layout block) + K1-DANE (ADR 0016, 0022); `--test`: `k1-<wersja>-test-usb.img` with `k1-test.efi` (without update package or announcements) |
-| `zbuduj-iso.sh` | ISO image for virtual machines (GRUB UEFI/BIOS → `k1.efi`; ADR 0010); `--test`: `k1-<wersja>-test.iso` with `k1-test.efi` |
+| `zbuduj-iso.sh`, `plyta.py` | (ADR 0010, 0136) ISO image: GRUB (UEFI/BIOS) and the whole K1-EFI partition of the USB image without its empty places — K1 starts, installs and opens the Browser from a disc; `plyta.py` splits the partition and checks the finished ISO; `--test`: `k1-<wersja>-test.iso` with `k1-test.efi` |
 | `zbuduj-jadro.sh` | downloads the kernel (checksum + PGP signature), configures it, verifies the fragment, compiles `bzImage` and `.ko` modules, and signs them with K1's key |
 | `zbuduj-obraz.sh` | compiles programs, checks binaries, assembles `initramfs.cpio`, SquashFS images and `sterowniki.img` |
 | `uruchom-qemu.sh` | runs K1 in QEMU (serial log to file, monitor to socket); `--iso FILE [--uefi] [--vga virtio]` — boot from ISO; `--sterowniki FILE\|-` — drivers image on virtio disk (`0x18`) |
@@ -86,6 +86,7 @@ One row per directory. Details of each component (modules, channels, sandboxes, 
 | `pliki-wydania.sh`, `notatki-wydania.py` | release files, title and GitHub release notes for `k1.yml` (English first, Polish below) — Main and Beta (title with “BETA”, without format-1 announcement; Beta announcement and catalogue also go to `k1-galaz-beta`) |
 | `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (ADR 0090, D6) start of a Beta session: creates a working branch from `origin/beta` + merges `origin/main` while resolving `VERSION` (higher version) and `CHANGELOG.md` (ordered by version number) conflicts; checks for the robot whether Beta has any changes ahead of Main |
 | `oprogramowanie-kart.sh` | hardware firmware files and wireless regulatory database (table `jadro/oprogramowanie-kart.txt`, SHA-256 checksums): CPU microcode into the kernel, card firmware into `sterowniki.img` |
+| `pliki-wzmacniaczy.py` | (ADR 0138) writes the table `jadro/pliki-wzmacniaczy.txt` anew — files of the speaker amplifiers of laptops (several hundred models) from an unpacked linux-firmware release |
 | `mikrokod-intela.sh` | Intel processor microcode for the kernel from Debian's package (table `jadro/mikrokod-intela.txt`, version and checksum in `jadro/wersja.env`; ADR 0119) |
 | `latki-jadra.sh` | applies K1's patches from `jadro/latki/` to the kernel sources; leaves out one that does not fit, with a warning for the robot (ADR 0119) |
 | `uslugi-systemu.sh` | list of system service names from `K1_SYSTEM` (for `Makefile` and `zbuduj-obraz.sh` — single list) |
@@ -121,8 +122,8 @@ src/ ──► build/musl/bin/musl-gcc (static-pie, SPEC §11 flags, _FORTIFY_SO
                      rdzen-test.squashfs ◄── + system/test-systemu (+ file with “#!” and unsigned .ko for negative tests)
                      k1.efi ◄── same kernel + built-in command line (noinitrd) + initramfs with rdzen.squashfs,
                                 Secure Boot signature (key from K1_KLUCZ_PODPISU; without it — developer key)
-                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; without sterowniki.img or browser image (K1 kernel has no
-                                         CD driver; ADR 0050, 0134)
+                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + the whole K1-EFI of the USB image without its empty places (/k1/a.img,
+                                         /k1/reszta.img) and the block "K1P1", which says where its parts lie (ADR 0136)
                      k1-<wersja>-usb.img ◄── GPT: K1-EFI 1600 MiB (shim, GRUB, MokManager, grubenv, /k1/a.img = FAT with k1.efi
                                                   + sterowniki.img + base image + browser layer with dm-verity trees; /k1/b.img;
                                                   768 MiB slots) + K1-DANE; on disk K1-EFI is 3 GiB (with staging area)
@@ -160,7 +161,7 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, virtio disk = rdzen.squashfs) — 
         │  fd 3 = channel from nadzorca (display client: to ekran), next fds = channels from the service row (k1_uslugi.h)
           ├─ ladowacz (uid 116; ADR 0134) — spawned before nadzorca's sandbox closes: mounts sterowniki.img (dm-verity) on
           │  /rdzen/jadro/sterowniki, locks its own sandbox (only CAP_SYS_MODULE), and loads signed kernel modules;
-          │  in rescue mode, on ISO, or without the image it writes kernel.modules_disabled=1 and exits
+          │  in rescue mode or without the image it writes kernel.modules_disabled=1 and exits
           ├─ skarbiec (uid 103) — K1-DANE partition (encrypted data; nadzorca waits up to 3 s, up to 15 s with a USB stick), then
           ├─ ekran (101; graphics card, window compositing) → wejscie (100; keyboard, mouse)
           ├─ gui (102; desktop) or logowanie (104), when a password is set
@@ -250,7 +251,9 @@ Details of flows that cross multiple parts of the system (summary: `AGENTS.md` �
 
 **Zone networking** goes exclusively through the VMM (Raptor Bridge, `docs/komponenty/raptor-bridge.md`); UDP voice calls require the `ROZMOWY` permission in the app's row. **GPU access** goes through the zone's graphics broker (`docs/komponenty/szybka-grafika.md`).
 
-**In tests**, QEMU boots `bzImage` + `initramfs.cpio` with the core on `/dev/vda` (`test-m1` and several scenarios), and receives zone images as virtio disks starting from `0x1b` (`uruchom-qemu.sh --obraz-strefy FILE[,FILE…]`). The ISO does not include the browser image because K1's kernel has no CD drive support.
+**The computer's memory (ADR 0044, 0137, 0139):** every second `nadzorca` shares it out between the sessions by a plan — first what each one needs, then more for what is on the screen — and leaves each one its share through a balloon. The shares together are never more than the computer has (`docs/komponenty/pamiec.md`).
+
+**In tests**, QEMU boots `bzImage` + `initramfs.cpio` with the core on `/dev/vda` (`test-m1` and several scenarios), and receives zone images as virtio disks starting from `0x1b` (`uruchom-qemu.sh --obraz-strefy FILE[,FILE…]`). From the ISO, K1 takes the zone and driver images from the K1-EFI partition put together from its parts on the disc (ADR 0136).
 
 ### Updates, Rescue Mode, TPM, Release Chain, Release Image, Disk Map
 **Updates (ADR 0021, 0022, 0046):** every release has an EdDSA-signed manifest (`narzedzia/podpisz.c`, CI secret `K1_KLUCZ_PODPISU`, given only to runs of `main` and `beta` — ADR 0125; a PR has a key for one run; without the secret it is a developer build, `K1_KLUCZ_JEST 0`). K1-EFI (format 2, `k1_uklad.h`): FAT32 1600 MiB, layout block, `grubenv` (`k1_slot`/`k1_nowy`/`k1_start`/`k1_proba`), `/k1/a.img` and `/k1/b.img` (768 MiB — size stored in the layout block: `k1.efi` + `sterowniki.img` + zone images + manifest with release ID in the last MiB; on disk the partition is 3 GiB with a staging area; mismatching disk and release layout → `K1_INST_BLAD_UKLAD`, clean reinstall required). An update is written to the inactive slot, the new version starts once on trial, and `rozruch.c` in `nadzorca` confirms it after 15 s or reports a rollback. Installer refuses unsigned and older versions. K1's Secure Boot key is enrolled by a human in MokManager: on first boot the key card guides the user through it (ADR 0108, `instalator.md`), and from a running K1 it can be staged via Installer (`efi.c`: `MokNew`/`MokAuth`). Boot files (shim, GRUB, `grub.cfg`…) are verified by a **boot files manifest** (format 3, next to the slot A manifest: hash of the `k1_fat32` file tree excluding `grubenv` and slots); updates replace them when they differ — new files written beside old ones and switched by a single FAT boot-sector write (`src/instalator/start.c`, ADR 0038).

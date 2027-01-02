@@ -67,6 +67,20 @@ static void odbierz_baterie(const struct k1_komunikat *k, int fd)
     }
 }
 
+/* The small states from nadzorca, one call each: 1 when it was one of them. */
+static int male(const struct k1_komunikat *k)
+{
+    if (k->typ == K1_KOM_SPRZET_BRAK)
+        informacje_brak(k->a, k->b);
+    else if (k->typ == K1_KOM_DZWIEK_USB)
+        dzwiek_usb(k->a);
+    else if (k->typ == K1_KOM_SEN_STAN)
+        sen_ust_odbierz(k); /* 0.29.0 (bateria_sen.c) */
+    else
+        return 0;
+    return 1;
+}
+
 /* Reads what the supervisor sent; returns 1 if the battery section must be redrawn. */
 int bateria_odbierz(void)
 {
@@ -94,8 +108,7 @@ int bateria_odbierz(void)
             zmiana = 1;
             continue;
         }
-        if (w == K1_ODB_JEST && k.typ == K1_KOM_SEN_STAN) { /* 0.29.0 (bateria_sen.c) */
-            sen_ust_odbierz(&k);
+        if (w == K1_ODB_JEST && male(&k)) {
             zmiana = 1;
             continue;
         }

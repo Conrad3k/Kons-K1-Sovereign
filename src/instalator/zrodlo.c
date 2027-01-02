@@ -15,21 +15,41 @@
 #include "k1_uklad.h"
 #include "monocypher.h"
 #include "siec.h"
+#include "urzadzenia.h"
 #include "zrodlo.h"
 
 #define TAG "K1-INSTALATOR"
 #define KAWALEK (1024u * 1024u)
 
+/* 0.33.6 (ADR 0135): tried again when the medium fails; what still fails is the place the window names. */
+static int jeszcze_raz(int fd, uint64_t od, int *proba)
+{
+    if (++*proba <= ZAPIS_PROBY) {
+        urz_kopia(FD_ZRODLO)->pauza(NULL, *proba);
+        return 1;
+    }
+    awaria(fd == FD_ZRODLO ? ZAPIS_ZRODLO : ZAPIS_CEL, od, errno);
+    return 0;
+}
+
 int czytaj_urz(void *ctx, uint64_t od, void *buf, uint32_t n)
 {
     const struct urzadzenie *u = ctx;
-    return k1_czytaj_calosc(u->fd, buf, n, u->od + od);
+    int proba = 1;
+    while (k1_czytaj_calosc(u->fd, buf, n, u->od + od) != 0)
+        if (!jeszcze_raz(u->fd, u->od + od, &proba))
+            return -1;
+    return 0;
 }
 
 int pisz_urz(void *ctx, uint64_t od, const void *buf, uint32_t n)
 {
     const struct urzadzenie *u = ctx;
-    return k1_pisz_calosc(u->fd, buf, n, u->od + od);
+    int proba = 1;
+    while (k1_pisz_calosc(u->fd, buf, n, u->od + od) != 0)
+        if (!jeszcze_raz(u->fd, u->od + od, &proba))
+            return -1;
+    return 0;
 }
 
 int synchronizuj_urz(void *ctx)
@@ -41,6 +61,7 @@ int synchronizuj_urz(void *ctx)
  * whose content the digest leaves out (grubenv, slots A and B). */
 struct k1_manifest man_startu;
 uint64_t bez[3];
+uint8_t man_zrodla[2 * K1_MANIFEST_BAJTY];
 
 /* The digest of the boot files of the K1-EFI at byte `od` of `fd` (`n` bytes): 0 when it is the manifest's. */
 int pliki_startowe_zgodne(int fd, uint64_t od, uint64_t n)
@@ -56,19 +77,19 @@ int pliki_startowe_zgodne(int fd, uint64_t od, uint64_t n)
     return crypto_verify32(s, man_startu.skrot) == 0 ? 0 : -1;
 }
 
-/* BLAKE2b-256 of [off, off+n) of `fd`; progress od..do_ %. */
-static int skrot(int fd, uint64_t off, uint64_t n, uint8_t out[32], int od, int do_)
+int skrot_urz(int fd, uint64_t off, uint64_t n, uint8_t out[32], int od, int do_)
 {
     static uint8_t bufor_skrotu[KAWALEK];
+    struct urzadzenie u = { fd, off };
     crypto_blake2b_ctx ctx;
     uint64_t i;
     crypto_blake2b_init(&ctx, 32);
     for (i = 0; i < n; i += KAWALEK) {
         size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(fd, bufor_skrotu, ile, off + i) != 0)
+        if (czytaj_urz(&u, i, bufor_skrotu, (uint32_t)ile) != 0)
             return -1;
         crypto_blake2b_update(&ctx, bufor_skrotu, ile);
-        etap(od + (int)((uint64_t)(do_ - od) * (i + ile) / n), K1_INST_ETAP_SPRAWDZANIE);
+        etap(od + (int)((uint64_t)(do_ - od) * (i + ile) / n), K1_INST_ETAP_ZRODLO);
     }
     crypto_blake2b_final(&ctx, out);
     return 0;
@@ -76,10 +97,14 @@ static int skrot(int fd, uint64_t off, uint64_t n, uint8_t out[32], int od, int 
 
 /* A manifest at `man_off` of the source, of `format`: readable and, when this K1 was built with the release key,
  * with a valid signature of that key (ADR 0021). Checked before anything is written. */
-static int manifest_zrodla(uint64_t man_off, uint32_t format, struct k1_manifest *m)
+static int manifest_zrodla(uint64_t man_off, uint32_t format, uint8_t man[K1_MANIFEST_BAJTY], struct k1_manifest *m)
 {
-    uint8_t man[K1_MANIFEST_BAJTY];
-    if (k1_czytaj_calosc(FD_ZRODLO, man, sizeof man, man_off) != 0 || k1_manifest_czytaj(man, m) != 0 || m->format != format) {
+    struct urzadzenie u = { FD_ZRODLO, 0 };
+    if (czytaj_urz(&u, man_off, man, K1_MANIFEST_BAJTY) != 0) { /* not "unsigned": the stick does not read */
+        k1_log(TAG, "odczyt manifestu z pendrive'a nieudany: %s", strerror(errno));
+        return K1_INST_BLAD_ODCZYT;
+    }
+    if (k1_manifest_czytaj(man, m) != 0 || m->format != format) {
         k1_log(TAG, "źródło bez manifestu %s — to nie jest system K1 %s lub nowszy",
                format == K1_MANIFEST_SLOT ? "systemu" : "plików startowych", format == K1_MANIFEST_SLOT ? "0.7.0" : "0.9.0");
         return K1_INST_BLAD_PODPIS;
@@ -97,9 +122,10 @@ static int manifest_zrodla(uint64_t man_off, uint32_t format, struct k1_manifest
 int sprawdz_zrodlo(const struct k1_uklad *u, struct k1_manifest *m)
 {
     uint8_t s[32];
-    int r = manifest_zrodla(u->slot_off[0] + k1_slot_man_off(u->slot_bajty), K1_MANIFEST_SLOT, m);
+    int r = manifest_zrodla(u->slot_off[0] + k1_slot_man_off(u->slot_bajty), K1_MANIFEST_SLOT, man_zrodla, m);
     if (r == 0)
-        r = manifest_zrodla(u->slot_off[0] + k1_slot_start_off(u->slot_bajty), K1_MANIFEST_START, &man_startu);
+        r = manifest_zrodla(u->slot_off[0] + k1_slot_start_off(u->slot_bajty), K1_MANIFEST_START,
+                            man_zrodla + K1_MANIFEST_BAJTY, &man_startu);
     if (r != 0)
         return r;
     if (m->fat_bajty > k1_slot_man_off(u->slot_bajty)) {
@@ -111,7 +137,7 @@ int sprawdz_zrodlo(const struct k1_uklad *u, struct k1_manifest *m)
         k1_log(TAG, "źródło %s: manifest plików startowych z innego wydania", m->tekst);
         return K1_INST_BLAD_PODPIS;
     }
-    if (skrot(FD_ZRODLO, u->slot_off[0], m->fat_bajty, s, 0, 2) != 0) {
+    if (skrot_urz(FD_ZRODLO, u->slot_off[0], m->fat_bajty, s, 0, K1_INST_PRZED_ZAPISEM) != 0) {
         k1_log(TAG, "źródło %s: odczyt systemu z pendrive'a nieudany: %s", m->tekst, strerror(errno));
         return K1_INST_BLAD_ODCZYT;
     }
@@ -122,7 +148,14 @@ int sprawdz_zrodlo(const struct k1_uklad *u, struct k1_manifest *m)
     bez[0] = u->grubenv_off;
     bez[1] = u->slot_off[0];
     bez[2] = u->slot_off[1];
+    awaria(ZAPIS_NIC, 0, 0);
     if (pliki_startowe_zgodne(FD_ZRODLO, 0, u->fat_bajty) != 0) {
+        int nosnik, mib, blad;
+        awaria_daj(&nosnik, &mib, &blad);
+        if (nosnik != ZAPIS_NIC) {
+            k1_log(TAG, "źródło %s: odczyt plików startowych z pendrive'a nieudany (%d MiB)", m->tekst, mib);
+            return K1_INST_BLAD_ODCZYT;
+        }
         k1_log(TAG, "źródło %s: pliki startowe nie zgadzają się z manifestem (uszkodzone albo zmienione)", m->tekst);
         return K1_INST_BLAD_PODPIS;
     }

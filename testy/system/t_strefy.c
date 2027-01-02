@@ -132,7 +132,7 @@ void t_kvm(void)
 }
 
 /* The sandbox of a zone's VMM (0.10.0): the test zone started through nadzorca, its process checked like every service
- * (own UID, no capabilities, seccomp, cgroup: pids.max = 1 + its threads: processors, the watchman, KVM's task), its
+ * (own UID, no capabilities, seccomp, cgroup: pids.max = 1 + its threads: processors, the watchman, the balloon, KVM's task), its
  * descriptors only what nadzorca gave
  * (the channel to ekran, /dev/kvm, the zone kernel and image read only; since 0.10.0 step 5 a zone that remembers: a
  * channel to skarbiec and the empty disk, read only) and what it made (the machine, its processor, memfd, eventfd);
@@ -154,7 +154,7 @@ void t_strefa_klatka(void)
         msleep(100);
     msleep(3000); /* its processor thread is up */
     /* + watchman, disk, notifications, bridge, a layer from skarbiec (0.14.0 step 1b), KVM; the readers of its images */
-    t_klatka_grupy("strefa", "strefa-1", z->procesory + 6 + K1_STREFA_WATKI_OBRAZU, z->uid, fds);
+    t_klatka_grupy("strefa", "strefa-1", z->procesory + 7 + K1_STREFA_WATKI_OBRAZU, z->uid, fds);
     t_klatka_grupy("lacznik", "lacznik-1", 0, K1_UID_LACZNIK_PROBNA, fds_lacznika);
     pid = find_process("strefa"), lacznik = find_process("lacznik");
     check(lacznik > 0 && kill((pid_t)lacznik, SIGSEGV) == 0 && (msleep(1500), find_process("lacznik") <= 0) &&
@@ -254,7 +254,8 @@ static void balon(void)
  * The test program takes K1's memory as a heavy program would, until K1 has ROZ_ZOSTAW MiB free — below its reserve
  * (768): nadzorca takes the guest's free memory by its balloon, and when no more can be taken gui shows "Mało pamięci";
  * Zasoby shows the zone's share. The script closes the zone from that window; then the memory is given back. */
-#define ROZ_ZOSTAW 420
+#define ROZ_ZOSTAW 160 /* with the page cache K1 can drop (140..180 MiB, by the computer): under half of the reserve (384), above a
+                        * quarter (192; 256 when K1's programs waited for memory) */
 static void rozdzielacz(void)
 {
     struct sysinfo si;

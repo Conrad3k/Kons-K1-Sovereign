@@ -86,7 +86,7 @@ static int ten_sam(const struct k1_pendrive *a, const struct k1_pendrive *b)
 void pendrive_sprawdz(void)
 {
     struct k1_pendrive s[K1_PENDRIVE_MAKS];
-    int n = k1_pendrive_spis(SYS, s, K1_PENDRIVE_MAKS), nr, i;
+    int n = pendrive_spis(s, K1_PENDRIVE_MAKS), nr, i;
     for (nr = 1; nr <= K1_PENDRIVE_MAKS; nr++) {
         for (i = 0; i < n && !ten_sam(&s[i], &pen[nr].dysk); i++)
             ;

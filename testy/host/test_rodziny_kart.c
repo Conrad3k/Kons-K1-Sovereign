@@ -320,7 +320,8 @@ static void tabela(void)
     EXPECT(k1_rodzina_kart(0)->nr == 0 && k1_rodzina_kart(-1)->nr == 0 && k1_rodzina_kart(K1_POSR_RODZINA_MAKS + 1)->nr == 0);
     EXPECT(k1_rodzina_kart(0)->most == 0 && k1_rodzina_kart(0)->warstwa == 0 && k1_rodzina_kart(0)->sterownik[0] == '?');
     EXPECT(k1_rodzina_sterownika(NULL)->nr == 0 && k1_rodzina_sterownika("")->nr == 0);
-    EXPECT(k1_rodzina_sterownika("radeon")->nr == 0 && k1_rodzina_sterownika("i91")->nr == 0);
+    EXPECT(k1_rodzina_sterownika("radeo")->nr == 0 && k1_rodzina_sterownika("i91")->nr == 0);
+    EXPECT(k1_rodzina_sterownika("radeon")->nr != 0 && k1_rodzina_sterownika("radeon")->most == 0); /* the picture alone (ADR 0138) */
     EXPECT(k1_producent_kart(0x10de) && k1_producent_kart(0x8086) && !k1_producent_kart(0x1234) && !k1_producent_kart(0));
 }
 

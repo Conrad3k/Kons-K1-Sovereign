@@ -91,13 +91,15 @@ static const struct k1_warunek wa_dzwiek[] = {
  * from nadzorca connected (the VMM never opens a socket itself: no socket, connect, bind) */
 static const long sc_strefa[] = { SYS_memfd_create, SYS_ftruncate, SYS_eventfd2, SYS_futex, SYS_getrandom, SYS_pread64,
                                   SYS_shutdown };
-/* ADR 0099: setpriority only to 0 — the threads of the zone's processors give up the priority of the VMM (kvm.c)
+/* ADR 0099: setpriority only to 0 — the threads of the zone's processors give up the priority of the VMM (kvm.c) — and (ADR 0139)
+ * to ST_NICE_UKRYTA while nobody sees or hears the zone: behind what the user sees
  * 0.10.1 step 2 (ADR 0044 T2): fallocate only to punch a hole keeping the size — the balloon gives the guest's free
  * pages back to K1 out of the memfd of its memory (strefa/balon.c); never to grow or to allocate */
 static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u },
                                                 { SYS_clone, 0, CLONE_THREAD, CLONE_THREAD },
                                                 { SYS_getsockopt, 2, 0xffffffffu, SO_ERROR },
                                                 { SYS_setpriority, 2, 0xffffffffu, 0 },
+                                                { SYS_setpriority, 2, 0xffffffffu, K1_STREFA_NICE_UKRYTA },
                                                 { SYS_fallocate, 1, 0xffffffffu,
                                                   FALLOC_FL_PUNCH_HOLE | FALLOC_FL_KEEP_SIZE } };
 
@@ -105,8 +107,10 @@ static const struct k1_warunek wa_strefa[] = { { SYS_ioctl, 1, 0xff00u, 0xae00u 
  * input, the sound, the desktop and the two that serve a zone's picture (a frame waits for them): short work on every
  * event, so a large share (nice -10) and a slice of 1 ms, which lets them in at once when a processor is busy. The VMM's own
  * threads (disk, sound, network, window of a zone) — a little before the programs; the zone's processors themselves go
- * back to the ordinary 0 (strefa/kvm.c), as every application. Everything else: 0. */
-#define PIERWSI .pierwszenstwo = -10, .odcinek_us = 1000
+ * back to the ordinary 0 (strefa/kvm.c), as every application. Everything else: 0.
+ * ADR 0139: their memory too — when the computer runs short, the kernel drops page cache, and K1's programs are page cache: read
+ * from the disk again and again, the whole desktop stood. 32 MiB of each of PIERWSI stays, whatever happens. */
+#define PIERWSI .pierwszenstwo = -10, .odcinek_us = 1000, .chronione = 32u << 20
 #define PIERWSZENSTWO_STREFY (-4)
 
 /* The sandbox of each system service: KLATKA_<NAME> for every row of K1_SYSTEM (k1_uslugi.h) — its system calls and
@@ -227,7 +231,7 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
     K1_SYSTEM(X_S)
 #undef X_S
     /* applications (k1_uslugi.h): windows only — what else an application gets comes from us on its
-     * channels (k1_uslugi.h, kanaly.h). 32 MiB each; Podgląd 96 MiB (0.8.2, ADR 0037): the picture from dekoder (up to 1600 × 1600,
+     * channels (k1_uslugi.h, kanaly.h). 32 MiB each; Podgląd 128 MiB (0.8.2, ADR 0037): the picture from dekoder (up to 1600 × 1600,
      * 10 MiB) and the same turned, so that zooming in has pixels to show — two times what fits in 32 MiB with the list
      * of files and the window. Muzyka 64 MiB (0.17.5): the descriptions of its library and the ring; the samples it plays
      * are counted in the music decoder's cgroup (KLATKA_DEKODER_MUZYKI). */
@@ -247,14 +251,15 @@ const struct k1_profil profile[K1_PROFIL_MAKS + 1] = {
      * arch/x86/kvm/mmu/mmu.c — counted by the pids controller); the guest's memory + 184 MiB (the resources of
      * virtio-gpu, up to 96 MiB, the window, the VMM itself, KVM's structures; the disk's cache of 16 MiB and its
      * buffer of 4 MiB), RLIMIT_FSIZE = the guest's memory (its memfd; a piece of the disk to skarbiec: 64 KiB);
+     * ADR 0137: + the balloon's thread (strefa/balon.c);
      * 0.14.0 step 1b: + the thread of a layer from skarbiec (strefa/warstwa_skarb.c; its tree and pieces: strefy.c adds
      * their memory for a row from the Sklep) */
 #define X_Z(n, nr_, profil_, uid_, obraz_, tytul_, sesja_, pamiec_, procesory_, ...)                                 \
     [profil_] = { .nazwa = "strefa-" #nr_, .uid = uid_, .wywolania = sc_strefa, .n_wywolan = N(sc_strefa),          \
                   .warunki = wa_strefa, .n_warunkow = N(wa_strefa), .pamiec = ((uint64_t)(pamiec_) + 184u) << 20,     \
-                  .watki = (procesory_) + 6 + K1_STREFA_WATKI_OBRAZU,                                                  \
+                  .watki = (procesory_) + 7 + K1_STREFA_WATKI_OBRAZU,                                                  \
                   .pliki = 64 + K1_STREFA_POLACZENIA_MAKS + 8 + 36 + 512,                                             \
-                  .rozmiar_pliku = (uint64_t)(pamiec_) << 20, .pierwszenstwo = PIERWSZENSTWO_STREFY,              \
+                  .rozmiar_pliku = (uint64_t)(pamiec_) << 20, .pierwszenstwo = PIERWSZENSTWO_STREFY, .wraca = 1,  \
                   .oom = OOM_TLO },
     K1_STREFY(X_Z)
 #undef X_Z

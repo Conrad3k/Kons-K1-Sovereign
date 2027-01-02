@@ -6,7 +6,7 @@
 #          przeglądarki z drzewem dm-verity — 0.10.9 krok 4, ADR 0050) i /k1/b.img, po 768 MiB (do kroku 4b po 128 MiB)
 #       2. „K1-DANE” (64 MiB, same zera): zaszyfrowany magazyn tworzy skarbiec przy pierwszym starcie; wcześniej
 #          nadzorca powiększa pustą K1-DANE do końca pendrive'a (0.8.0, ADR 0033, src/nadzorca/powieksz.c).
-# Instalacja kopiuje K1-EFI na dysk (bez miejsca B); aktualizacja zapisuje nieużywane miejsce (A/B) i — gdy się
+# Instalacja kopiuje K1-EFI na dysk (system do obu miejsc — ADR 0135); aktualizacja zapisuje nieużywane miejsce (A/B) i — gdy się
 # zmieniły — pliki startowe obok starych (0.9.0, ADR 0038). W miejscu A: manifest systemu i manifest plików startowych.
 # Aktualizacje przez sieć (0.10.5 krok 2, ADR 0046): z gotowej K1-EFI także paczka aktualizacji
 # (build/wynik/k1-<wersja>.k1a: miejsce A i pliki startowe) i jej ogłoszenie (build/wynik/k1-ogloszenie.bin: wersja,
@@ -64,7 +64,9 @@ truncate -s ${SLOT_MIB}M "$USB/b.img" # slot B: empty until the first update
 # k1_start = co uruchomiono teraz; k1_proba = ostatnia próba, dopóki K1 jej nie potwierdzi albo nie zgłosi.
 # Tryb ratunkowy (0.13.0 krok 3, ADR 0058): Esc w ciągu 1 s albo dwa starty potwierdzonego miejsca bez pulpitu
 # (k1_licznik: 1, 2 — K1 zeruje go, gdy pokaże pulpit) → menu: K1, tryb ratunkowy (k1_tryb=r — ten sam k1.efi, nadzorca
-# uruchamia tylko ekran ratunkowy), poprzednia wersja (drugie miejsce jako próba). Menu na konsoli firmware (ASCII).
+# uruchamia tylko ekran ratunkowy), drugie miejsce (poprzednia wersja albo zapasowa kopia) jako próba. Menu na konsoli
+# firmware (ASCII). Od 0.33.6 (ADR 0135) instalacja zapisuje system w obu miejscach, a gdy potwierdzone miejsce się nie
+# wczytuje (uszkodzony sektor), GRUB sam próbuje drugiego — K1 potwierdza je po starcie jak aktualizację.
 # Everything from the partition GRUB itself was loaded from — with K1 on the disk and a K1 stick
 # plugged in, its search by /.disk/info may find the other one first.
 regexp --set=1:k1_dysk '^\(([^)]+)\)' "\$cmdpath"
@@ -121,6 +123,16 @@ function k1_uruchom {
         linux (k1sys)/k1.efi
         boot
     fi
+    # 0.33.6 (ADR 0135): the confirmed one does not load either — the other slot, as a try (K1 confirms it once it runs).
+    loopback -d k1sys
+    loopback k1sys /k1/\${k1_inne}.img
+    if [ -e (k1sys)/k1.efi ]; then
+        set k1_start=\$k1_inne
+        set k1_proba=\$k1_inne
+        save_env --file /boot/grub/grubenv k1_start k1_proba
+        linux (k1sys)/k1.efi
+        boot
+    fi
     k1_nie_moze
 }
 
@@ -144,7 +156,7 @@ menuentry "Kons K1 $K1_WERSJA" { k1_uruchom }
 menuentry "Kons K1 - tryb ratunkowy / rescue mode (raport, poprzednia wersja / report, previous version)" { k1_uruchom r }
 loopback k1inne /k1/\${k1_inne}.img
 if [ -e (k1inne)/k1.efi ]; then
-    menuentry "Kons K1 - poprzednia wersja / previous version (\$k1_inne)" { set k1_nowy=\$k1_inne; k1_uruchom }
+    menuentry "Kons K1 - poprzednia wersja albo zapasowa kopia / previous version or spare copy (\$k1_inne)" { set k1_nowy=\$k1_inne; k1_uruchom }
 fi
 loopback -d k1inne
 CFG

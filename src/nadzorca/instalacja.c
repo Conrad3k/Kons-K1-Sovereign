@@ -100,11 +100,13 @@ static void wyslij_liste(int okno, const struct k1_mapa *mapa)
         struct k1_komunikat ab;
         int podpis;
         uint32_t w = l->zrodlo[0] ? wersja_partycji(l->zrodlo, &podpis, &ab) : 0;
-        wyslij(okno, k1_komunikat_nowy(K1_KOM_INST_LISTA, 0, l->n, l->zrodlo[0] ? 1 : (l->zrodel > 1 ? 2 : 0), (int32_t)w,
-                                       w ? podpis : 0, l->n == 0 && inst_kontroler_raid()));
+        wyslij(okno, k1_komunikat_nowy(K1_KOM_INST_LISTA, 0, l->n,
+                                       !l->zrodlo[0] ? (l->zrodel > 1 ? 2 : 0) : plyta_to_naped(l->zrodlo) ? 3 : 1, (int32_t)w,
+                                       w ? podpis : 0, (l->n == 0 && inst_kontroler_raid() ? K1_INST_LISTA_RAID : 0) |
+                                                       (inst_bez_uefi() ? K1_INST_LISTA_BEZ_UEFI : 0)));
     }
     k1_log(TAG, "instalator: dysków %d, system do skopiowania: %s (okno: %s%s)", l->n,
-           l->zrodlo[0] ? l->zrodlo : "brak (nie z pendrive'a K1)", okna[okno].nazwa, mapa ? ", z mapą" : "");
+           l->zrodlo[0] ? l->zrodlo : "brak (nie z pendrive'a ani płyty K1)", okna[okno].nazwa, mapa ? ", z mapą" : "");
 }
 
 /* INST_DYSKI: the disks now. The Instalator window gets the map of them too (0.14.8 step 1, ADR 0072): the list waits for
@@ -154,6 +156,8 @@ int inst_zapis(int okno, int nr, int tryb)
     int fds[3], i, r;
     if (instalator()->pid > 0)
         return K1_INST_BLAD_TRWA; /* the other window's job (or this one's) still runs */
+    if (tryb == K1_INST_INSTALUJ && inst_bez_uefi())
+        return K1_INST_BLAD_UEFI;
     if ((i = inst_dysk_teraz(okno, nr, &teraz_l)) < 0)
         return i;
     d = &listy[okno].d[nr - 1];
@@ -220,6 +224,8 @@ int inst_uruchom(const int *fds, int n, int tryb, int zad, int sektor, int c)
         close(inst_ster);
     inst_ster = para[1];
     zadanie = zad;
+    if (tryb == K1_INST_INSTALUJ || tryb == K1_INST_OBOK)
+        skarb_bez_dysku = 0; /* from a disc: a K1-DANE that shows up now is the one being made, not a late stick (szukaj_pozno) */
     k = k1_komunikat_nowy(K1_KOM_INST_ZADANIE, 0, tryb, sektor, c, 0, 0);
     k1_kanal_wyslij(inst_ster, &k, sizeof k, -1);
     return 0;
@@ -375,7 +381,7 @@ static int obsluz_zapis_do(int maks)
             if (k.a == 0 && (inst_tryb == K1_INST_INSTALUJ || inst_tryb == K1_INST_OBOK || inst_tryb == K1_INST_USUN))
                 wpis_czeka = 1; /* 0.14.8 step 1: the result after the boot entry (step 2: beside another system, away) */
             else
-                wyslij(zadanie, k1_komunikat_nowy(K1_KOM_INST_WYNIK, 0, k.a, inst_tryb, k.b, 0, 0));
+                wyslij(zadanie, k1_komunikat_nowy(K1_KOM_INST_WYNIK, 0, k.a, inst_tryb, k.a < 0 ? k.c : k.b, k.d, k.e));
             k1_log(TAG, "instalator: %s", k.a != 0                   ? "błąd"
                                           : inst_tryb == K1_INST_RAPORT ? "raport zapisany"
                                           : k.b                         ? "zakończono pomyślnie (nowe miejsce A/B)"

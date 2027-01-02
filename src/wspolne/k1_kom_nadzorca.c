@@ -99,13 +99,22 @@ static int inst_start(const struct k1_komunikat *k)
                           (k->obiekt == 0 && k->a == K1_INST_RAPORT));
 }
 
+/* 0.33.6 (ADR 0135): where the writing program failed — a medium, its MiB, errno (c, d, e of INST_GOTOWE and INST_WYNIK). */
+static int inst_gdzie(const struct k1_komunikat *k)
+{
+    return w(k->c, K1_INST_NOSNIK_NIC, K1_INST_NOSNIK_DYSK) && k->d >= 0 && w(k->e, 0, K1_INST_ERRNO_MAKS);
+}
+
 /* INST_WYNIK c: a new slot 0/1; 0.13.0 step 4 — the report: its file 0..9. */
 static int inst_wynik(const struct k1_komunikat *k)
 {
-    return k->obiekt == 0 && w(k->a, K1_INST_BLAD_MIN, 0) &&
-           (w(k->b, K1_INST_INSTALUJ, K1_INST_AKTUALIZUJ) || k->b == K1_INST_RAPORT || w(k->b, K1_INST_OBOK, K1_INST_USUN)) &&
-           w(k->c, 0, k->b == K1_INST_RAPORT ? 9 : 1) && (k->a == 0 || k->c == 0) &&
-           (k->a == 0 && (k->b == K1_INST_INSTALUJ || k->b == K1_INST_OBOK) ? w(k->d, K1_WPIS_NIC, K1_WPIS_BRAK) : k->d == 0) &&
+    if (k->obiekt != 0 || !w(k->a, K1_INST_BLAD_MIN, 0) ||
+        !(w(k->b, K1_INST_INSTALUJ, K1_INST_AKTUALIZUJ) || k->b == K1_INST_RAPORT || w(k->b, K1_INST_OBOK, K1_INST_USUN)))
+        return 0;
+    if (k->a < 0)
+        return inst_gdzie(k);
+    return w(k->c, 0, k->b == K1_INST_RAPORT ? 9 : 1) &&
+           (k->b == K1_INST_INSTALUJ || k->b == K1_INST_OBOK ? w(k->d, K1_WPIS_NIC, K1_WPIS_BRAK) : k->d == 0) &&
            k->e == 0;
 }
 
@@ -144,7 +153,7 @@ static int ochrona(const struct k1_komunikat *k, enum k1_kanal_kierunek kier)
                (k->d == K1_RAP_ZAPISANY ? w(k->e, 0, 9) : k->d == K1_RAP_BLAD ? w(k->e, K1_INST_BLAD_MIN, -1) : k->e == 0);
     if (kier == K1_KIER_OD_NADZORCY && k->a == K1_OCHR_USB)
         return w(k->c, 0, 32) && (k->c == 0 ? k->b == 0 : (w(k->b, 1, K1_URZ_MAKS) &&
-                (!(k->b & K1_URZ_KARTA_SIECI) || k->b == K1_URZ_KARTA_SIECI))) && w(k->d, 0, K1_OCHR_PYTANIE_MAKS) &&
+                (!(k->b & (K1_URZ_KARTA_SIECI | K1_URZ_DZWIEK)) || k->b == K1_URZ_KARTA_SIECI || k->b == K1_URZ_DZWIEK))) && w(k->d, 0, K1_OCHR_PYTANIE_MAKS) &&
                k->e == 0;
     if (kier == K1_KIER_OD_NADZORCY)
         return k->a == K1_OCHR_STAN && w(k->b, K1_TPM_BRAK, K1_TPM_ZAJETY) && w(k->c, 0, K1_OCHR_FL_MAKS) &&
@@ -233,7 +242,7 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
                w(k->a, 0, 100) && w(k->b, 1, K1_INST_ETAP_MAKS) && zera(k, 2);
     case K1_KOM_INST_GOTOWE:
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, K1_INST_BLAD_MIN, 0) && w(k->b, 0, 9) &&
-               (k->a == 0 || k->b == 0) && zera(k, 2); /* b: a new slot 0/1; the report's file 0..9 (0.13.0 step 3) */
+               (k->a < 0 ? k->b == 0 && inst_gdzie(k) : zera(k, 2)); /* b: a new slot 0/1; the report's file 0..9 */
     case K1_KOM_INST_WYNIK:
         return kier == K1_KIER_OD_NADZORCY && inst_wynik(k);
     case K1_KOM_INST_DYSK:
@@ -253,8 +262,9 @@ int k1_kom_sprawdz_sterowanie(const struct k1_komunikat *k, enum k1_kanal_kierun
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_INST_WERSJA - 1) &&
                w(k->b, 0, K1_INST_WERSJA - 1) && zera(k, 2);
     case K1_KOM_INST_LISTA:
-        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_INST_DYSKI_MAKS) && w(k->b, 0, 2) &&
-               w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, 1) && (k->c != 0 || k->d == 0) && w(k->e, 0, k->a == 0);
+        return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_INST_DYSKI_MAKS) && w(k->b, 0, 3) &&
+               w(k->c, 0, K1_INST_WERSJA - 1) && w(k->d, 0, 1) && (k->c != 0 || k->d == 0) && w(k->e, 0, K1_INST_LISTA_BITY) &&
+               (!(k->e & K1_INST_LISTA_RAID) || k->a == 0);
     case K1_KOM_INST_ZMIANA: /* 0.28.0 */
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && zera(k, 0);
     default:
@@ -351,7 +361,8 @@ int k1_kom_sprawdz_nadzorca(const struct k1_komunikat *k, enum k1_kanal_kierunek
                zera(k, 3);
     case K1_KOM_POWITANIE:
         return kier == K1_KIER_OD_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_POWIT_MAKS) &&
-               w(k->b, 0, k->a != K1_POWIT_NIE) && w(k->c, 0, k->a == K1_POWIT_PENDRIVE) && zera(k, 3);
+               w(k->b, 0, k->a != K1_POWIT_NIE) && w(k->c, 0, k->a != K1_POWIT_NIE) &&
+               w(k->d, 0, k->a == K1_POWIT_PLYTA) && k->e == 0;
     case K1_KOM_KOMPUTER:
         return komputer(k, kier);
     case K1_KOM_PLIK_OTWORZ:

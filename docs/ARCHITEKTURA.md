@@ -72,7 +72,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `katalog-sklepu.py` | (ADR 0094) katalog Sklepu gałęzi w wydaniu `k1-sklep`: `plan` (aplikacje bez wpisu swojej wersji dla zgodności bazy drzewa), `zloz` (katalog od nowa: nowe wpisy, najwyżej dwie stare zgodności, podpis; wypisuje obrazy do wgrania; z `en` — katalog angielski na podstawie domyślnego), `odbij` (wpisy Głównej w katalogu Bety — bez cofania wersji), `sprzataj` (obrazy bez wpisu od ponad 8 dni); używa `narzedzia/wydanie` (`sklep`, `pokaz-sklep`) |
 | `zbuduj-k1efi.sh` | zamknięte jądro `k1.efi` (linia poleceń z `jadro/cmdline-wydanie` i rdzeń w środku), podpis Secure Boot (ADR 0022); ADR 0059: także `k1-test.efi` z `console=ttyS0` — tylko do kopii testowej wydania |
 | `zbuduj-usb.sh` | obraz na pendrive: K1-EFI w formacie 2 (A/B, grubenv, blok układu) + K1-DANE (ADR 0016, 0022); `--test`: `k1-<wersja>-test-usb.img` z `k1-test.efi` (bez paczki i ogłoszeń) |
-| `zbuduj-iso.sh` | obraz ISO do maszyn wirtualnych (GRUB UEFI/BIOS → `k1.efi`; ADR 0010); `--test`: `k1-<wersja>-test.iso` z `k1-test.efi` |
+| `zbuduj-iso.sh`, `plyta.py` | (ADR 0010, 0136) obraz ISO: GRUB (UEFI/BIOS) i cała partycja K1-EFI z obrazu USB, bez pustych miejsc — z płyty K1 startuje, instaluje się i otwiera Przeglądarkę; `plyta.py` dzieli partycję na części i sprawdza, że płyta oddaje ją co do bajtu; `--test`: `k1-<wersja>-test.iso` z `k1-test.efi` |
 | `zbuduj-jadro.sh` | pobiera jądro (suma + podpis PGP), konfiguruje, sprawdza fragment, kompiluje `bzImage` i moduły `.ko`, podpisuje je kluczem K1 |
 | `zbuduj-obraz.sh` | kompiluje programy, sprawdza binaria, składa `initramfs.cpio`, obrazy SquashFS i `sterowniki.img` |
 | `uruchom-qemu.sh` | uruchamia K1 w QEMU (log szeregowy do pliku, monitor do gniazda); `--iso PLIK [--uefi] [--vga virtio]` — start z ISO; `--sterowniki PLIK\|-` — obraz sterowników na dysku virtio (`0x18`) |
@@ -87,6 +87,7 @@ asystentów — `AGENTS.md` §3, moduły po kolei — `docs/MAPA-KODU.md`.
 | `pliki-wydania.sh`, `notatki-wydania.py` | pliki, tytuł i notatki wydania na GitHubie dla `k1.yml` (najpierw po angielsku, niżej po polsku) — Głównego i Beta (tytuł z „BETA”, bez ogłoszenia formatu 1; ogłoszenie i katalog Bety także w `k1-galaz-beta`) |
 | `synchronizuj-bete.sh`, `scal-galezie.py`, `beta-rowna-glownej.sh` | (ADR 0090, D6) start sesji na gałęzi Beta: gałąź robocza od `origin/beta` + scalenie `origin/main` z rozstrzyganiem konfliktów `VERSION` (większy) i `CHANGELOG.md` (kolejność numerów); sprawdzenie dla robota, czy Beta ma jakieś zmiany ponad Główną |
 | `oprogramowanie-kart.sh` | pliki od producentów kart i baza przepisów radiowych (tabela `jadro/oprogramowanie-kart.txt`, sumy SHA-256): mikrokod procesorów do jądra, pliki kart do `sterowniki.img` |
+| `pliki-wzmacniaczy.py` | (ADR 0138) pisze od nowa tabelę `jadro/pliki-wzmacniaczy.txt` — pliki wzmacniaczy głośników laptopów (kilkaset modeli) z rozpakowanego wydania linux-firmware |
 | `mikrokod-intela.sh` | mikrokod procesorów Intela dla jądra z pakietu Debiana (tabela `jadro/mikrokod-intela.txt`, wersja i suma w `jadro/wersja.env`; ADR 0119) |
 | `latki-jadra.sh` | nakłada łatki K1 z `jadro/latki/` na źródła jądra; niepasującą pomija i zostawia ostrzeżenie dla robota (ADR 0119) |
 | `uslugi-systemu.sh` | nazwy usług systemu z `K1_SYSTEM` (dla `Makefile` i `zbuduj-obraz.sh` — jedna lista) |
@@ -122,8 +123,8 @@ src/ ──► build/musl/bin/musl-gcc (static-pie, flagi SPEC §11, _FORTIFY_SO
                      rdzen-test.squashfs ◄── + system/test-systemu (+ plik ze „#!” i niepodpisany .ko do testów negatywnych)
                      k1.efi ◄── to samo jądro + wbudowana linia poleceń (noinitrd) + initramfs z rdzen.squashfs,
                                 podpis Secure Boot (klucz z K1_KLUCZ_PODPISU; bez niego — deweloperski)
-                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + k1.efi; bez sterowniki.img i obrazu przeglądarki (jądro K1 nie ma
-                                         napędu CD; ADR 0050, 0134)
+                     k1-<wersja>.iso ◄── GRUB (UEFI + BIOS) + cała K1-EFI z obrazu USB bez pustych miejsc (/k1/a.img, /k1/reszta.img)
+                                         i blok „K1P1”, który mówi, gdzie leżą jej części (ADR 0136)
                      k1-<wersja>-usb.img ◄── GPT: K1-EFI 1600 MiB (shim, GRUB, MokManager, grubenv, /k1/a.img = FAT z k1.efi
                                                   + sterowniki.img + obraz bazowy + warstwa przeglądarki z drzewami dm-verity; /k1/b.img;
                                                   miejsca po 768 MiB) + K1-DANE; na dysku K1-EFI 3 GiB (z poczekalnią)
@@ -166,7 +167,7 @@ QEMU (-kernel bzImage -initrd initramfs.cpio, dysk virtio = rdzen.squashfs) — 
         │  fd 3 = kanał od nadzorcy (klient ekranu: do ekranu), kolejne — kanały z wiersza usługi (k1_uslugi.h)
           ├─ ladowacz (uid 116; ADR 0134) — startowany przed klatką nadzorcy: montuje sterowniki.img (dm-verity) w
           │  /rdzen/jadro/sterowniki, zamyka własną klatkę (tylko CAP_SYS_MODULE) i ładuje podpisane moduły jądra;
-          │  w trybie ratunkowym, na ISO albo bez obrazu zapisuje kernel.modules_disabled=1 i kończy pracę
+          │  w trybie ratunkowym albo bez obrazu zapisuje kernel.modules_disabled=1 i kończy pracę
           ├─ skarbiec (uid 103) — partycja K1-DANE (dane zaszyfrowane; nadzorca czeka na nią do 3 s, z pendrive'em do 15 s), potem
           ├─ ekran (101; karta graficzna, składanie okien) → wejscie (100; klawiatura, mysz)
           ├─ gui (102; pulpit) albo logowanie (104), gdy jest hasło
@@ -280,9 +281,13 @@ aktualizacje w tle i powrót do starego obrazu: `docs/komponenty/sklep.md`; prze
 **Sieć strefy** idzie tylko przez VMM (Raptor Bridge, `docs/komponenty/raptor-bridge.md`); rozmowy przez UDP — tylko ze zgodą
 `ROZMOWY` w wierszu. **Karta graficzna** — przez pośrednika strefy (`docs/komponenty/szybka-grafika.md`).
 
+**Pamięć komputera (ADR 0044, 0137, 0139):** nadzorca co sekundę dzieli ją między sesje według planu — najpierw to, czego każda potrzebuje,
+potem więcej temu, co widać — i przez balon zostawia każdej jej przydział. Przydziały razem nigdy nie są większe niż to, co komputer ma
+(`docs/komponenty/pamiec.md`).
+
 **W testach** QEMU startuje `bzImage` + `initramfs.cpio` z rdzeniem na `/dev/vda` (`test-m1` i część scenariuszy), a obrazy
-stref dostaje jako dyski virtio od 0x1b (`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). ISO nie ma obrazu przeglądarki:
-jądro K1 nie obsługuje napędu CD.
+stref dostaje jako dyski virtio od 0x1b (`uruchom-qemu.sh --obraz-strefy PLIK[,PLIK…]`). Z ISO obrazy
+stref i sterowników bierze K1 z partycji K1-EFI złożonej z części na płycie (ADR 0136).
 
 ### Aktualizacje, tryb ratunkowy, TPM, łańcuch wydań, obraz wydania, mapa dysku
 **Aktualizacje (ADR 0021, 0022, 0046):** wydanie ma manifest z podpisem EdDSA (`narzedzia/podpisz.c`, sekret CI

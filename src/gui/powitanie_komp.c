@@ -3,8 +3,9 @@
  * nadzorca (komputer.c; checked by the receiver) → struct pw_komputer → pixels. The names of the cards are the tables of
  * Zasoby (modele.c), the processor's is its own.
  *
- * On top what matters most, in one sentence: a start from the ISO (no browser on it) or virtualization that is off (then
- * no browser and no application from the Sklep starts), else fast graphics — yes, no, not known yet. Under it the computer, a line for each part. */
+ * On top what matters most, in one sentence: a start from a disc K1 no longer sees (no browser then), one without UEFI (K1
+ * installed here would not start, 0.33.8) or virtualization that is off (then no browser and no application from the Sklep
+ * starts), else fast graphics — yes, no, not known yet. Under it the computer, a line for each part; little memory is said. */
 #include <stdio.h>
 #include <string.h>
 
@@ -17,6 +18,7 @@
 #define WERDYKT_H 68
 #define WIERSZ_H 26
 #define WARTOSC_X 150
+#define PAMIEC_MALO_MIB 1600 /* a computer with 2 GB shows less: the firmware and the graphics card keep a part */
 
 void pw_komputer_dane(struct pw_komputer *k, const struct k1_komunikat *m)
 {
@@ -39,6 +41,7 @@ int pw_komputer_werdykt(const struct pw_komputer *k)
 {
     return !k->znany                               ? PW_W_SPRAWDZAM
            : k->z_plyty                            ? PW_W_PLYTA
+           : !(k->bity & K1_KOMP_UEFI)             ? PW_W_BEZ_UEFI
            : !(k->bity & K1_KOMP_WIRTUALIZACJA)    ? PW_W_WIRTUALIZACJA
            : k->grafika == K1_POSR_KARTA_SPRAWDZA  ? PW_W_SPRAWDZAM
            : k->grafika == K1_POSR_KARTA_UMIE      ? PW_W_TAK
@@ -53,12 +56,16 @@ static void werdykt(struct k1_obraz *o, const struct k1_motyw *m, const struct p
         [PW_W_NIE] = { TS("Szybka grafika: nie"), TS("K1 działa tu normalnie, ale strony i filmy rysuje procesor. Będą wolniejsze.") },
         [PW_W_WIRTUALIZACJA] = { TS("Wirtualizacja jest wyłączona"),
                                  TS("Przeglądarka i aplikacje ze Sklepu się nie uruchomią. Włącz ją w BIOS-ie.") },
-        [PW_W_PLYTA] = { TS("K1 z płyty nie ma przeglądarki"),
-                         TS("Jest w obrazie na pendrive'a i w K1 zainstalowanym na dysku.") },
+        [PW_W_PLYTA] = { TS("Ten start nie ma przeglądarki"),
+                         TS("K1 nie widzi nośnika, z którego wystartował. Pomoże obraz na pendrive'a (plik „-usb.img.xz”).") },
+        [PW_W_BEZ_UEFI] = { TS("K1 wystartował bez UEFI"),
+                            TS("Zainstalowany na dysku się nie uruchomi. Włącz UEFI w ustawieniach komputera (BIOS).") },
     };
     int jaki = pw_komputer_werdykt(k), tak = jaki == PW_W_TAK;
     const char *opis = jaki == PW_W_WIRTUALIZACJA && k1_maszyna_wirtualna()
                            ? T("Przeglądarka i aplikacje nie ruszą. Włącz ją w ustawieniach maszyny.")
+                       : jaki == PW_W_BEZ_UEFI && k1_maszyna_wirtualna()
+                           ? T("Zainstalowany na dysku się nie uruchomi. Włącz EFI w ustawieniach maszyny.")
                            : k1_t(teksty[jaki][1]);
     float fx = (float)x, fy = (float)y;
     k1_zaokraglony(o, fx, fy, (float)w, WERDYKT_H, 14, k1_kolor(m->pole, 255));
@@ -110,6 +117,8 @@ void pw_komputer_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struc
     y += WERDYKT_H + 12;
     wiersz(o, m, x, &y, w, T("Procesor"), k->procesor[0] ? k->procesor : T("Nieznany"));
     k1_pamiec_tekst(b, sizeof b, k->pamiec_mib);
+    if (k->pamiec_mib < PAMIEC_MALO_MIB)
+        snprintf(b + strlen(b), sizeof b - strlen(b), " · %s", T("za mało, K1 potrzebuje co najmniej 2 GB"));
     wiersz(o, m, x, &y, w, T("Pamięć"), b);
     if (k->n_kart == 0)
         wiersz(o, m, x, &y, w, T("Karta graficzna"), T("Nieznana"));

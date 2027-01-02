@@ -44,6 +44,7 @@ static struct k1_komunikat reszta(void)
     bity |= access(DEV "/kvm", F_OK) == 0 ? K1_KOMP_WIRTUALIZACJA : 0;
     bity |= secure_boot ? K1_KOMP_SECURE_BOOT : 0;
     bity |= tpm_2() ? K1_KOMP_TPM : 0;
+    bity |= inst_bez_uefi() ? 0 : K1_KOMP_UEFI;
     return k1_komunikat_nowy(K1_KOM_KOMPUTER, 0, (int32_t)(mib < 1 ? 1 : mib > K1_KOMP_MIB_MAKS ? K1_KOMP_MIB_MAKS : mib), bity,
                              posrednik_stan_karty(), n, (int32_t)(gb > K1_KOMP_GB_MAKS ? K1_KOMP_GB_MAKS : gb));
 }

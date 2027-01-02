@@ -7,6 +7,7 @@
 #include "k1_inst_teksty.h"
 #include "k1_jezyk.h"
 #include "k1_manifest.h"
+#include "k1_maszyna.h"
 #include "k1_opis_klient.h"
 #include "instalacja.h"
 
@@ -27,6 +28,11 @@ static void rysuj_naglowek_listy(struct k1_obraz *o, const struct k1_motyw *m)
                  k1_kolor(m->tekst2, 255), 0);
     } else {
         k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, T("Zainstaluj Kons K1"), k1_kolor(m->tekst, 255), 0);
+        if (zrodlo == ZRODLO_BEZ_UEFI) { /* no disk to choose */
+            k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 50, T("Najpierw jedna zmiana w ustawieniach. Na dysku nic się nie zmieniło."),
+                     k1_kolor(m->tekst2, 255), apl.szer - 2 * LEWO);
+            return;
+        }
         /* 0.14.8 step 2 (ADR 0076): beside another system — in its free space */
         k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 50, T("Wybierz dysk. Na dysku z innym systemem K1 może zająć samo wolne miejsce,"),
                  k1_kolor(m->tekst2, 255), apl.szer - 2 * LEWO);
@@ -35,12 +41,40 @@ static void rysuj_naglowek_listy(struct k1_obraz *o, const struct k1_motyw *m)
     }
 }
 
-/* Nothing to copy: no button, only what to do (each list ends with NULL). */
+/* The ISO started through a plain BIOS: what to switch on so that K1 from the disk starts (0.33.8; each list ends with NULL). */
+static const char *const *kroki_bez_uefi(void)
+{
+    static const char *const maszyna[] = {
+        TS("Ten start jest bez UEFI, a K1 z dysku uruchamia się tylko przez UEFI."),
+        TS("1. Wyłącz maszynę wirtualną."),
+        TS("2. W jej ustawieniach włącz EFI (VirtualBox: System → Płyta główna)."),
+        TS("3. Daj jej co najmniej 2 GB pamięci, a z Przeglądarką 4 GB."),
+        TS("4. Uruchom ją z tej samej płyty i otwórz Instalator jeszcze raz."),
+        NULL,
+    };
+    static const char *const maszyna_z_k1[] = {
+        TS("Ten start jest bez UEFI, a K1 z dysku uruchamia się tylko przez UEFI."),
+        TS("1. Wyłącz maszynę wirtualną."),
+        TS("2. W jej ustawieniach włącz EFI (VirtualBox: System → Płyta główna)."),
+        TS("3. Wyjmij płytę i uruchom maszynę jeszcze raz: K1 wystartuje z dysku."),
+        NULL,
+    };
+    static const char *const komputer[] = {
+        TS("Ten start jest bez UEFI, a K1 z dysku uruchamia się tylko przez UEFI."),
+        TS("1. Uruchom komputer ponownie i wejdź do jego ustawień (F1, F2 albo Del)."),
+        TS("2. Włącz start przez UEFI, a wyłącz „Legacy” albo „CSM”."),
+        TS("3. Uruchom K1 jeszcze raz z tego samego nośnika i otwórz Instalator."),
+        NULL,
+    };
+    return !k1_maszyna_wirtualna() ? komputer : zainstalowany() ? maszyna_z_k1 : maszyna;
+}
+
+/* Nothing to copy, or nowhere it would start from: no button, only what to do (each list ends with NULL). */
 static void rysuj_bez_zrodla(struct k1_obraz *o, const struct k1_motyw *m)
 {
     int i;
     static const char *const kroki_iso[] = {
-        TS("K1 działa teraz z obrazu .iso. W nim nie ma kopii systemu do instalacji."),
+        TS("K1 nie widzi nośnika, z którego wystartował, więc nie ma skąd skopiować systemu."),
         TS("1. Pobierz plik k1-…-usb.img.xz (Releases, obok .iso)."),
         TS("2. Nagraj go na pendrive (Rufus albo balenaEtcher)."),
         TS("3. Uruchom komputer z tego pendrive'a (F12) i otwórz Instalator."),
@@ -51,8 +85,8 @@ static void rysuj_bez_zrodla(struct k1_obraz *o, const struct k1_motyw *m)
         TS("Odłącz ten, z którego komputer nie startował, i otwórz Instalator jeszcze raz."),
         NULL,
     };
-    const char *const *t = zrodlo == 2 ? kroki_dwa : kroki_iso;
-    if (zrodlo != 2 && zainstalowany()) { /* K1 runs from this disk: the card about Ustawienia (karta) */
+    const char *const *t = zrodlo == ZRODLO_BEZ_UEFI ? kroki_bez_uefi() : zrodlo == 2 ? kroki_dwa : kroki_iso;
+    if (zrodlo == 0 && zainstalowany()) { /* K1 runs from this disk: the card about Ustawienia (karta) */
         k1_tekst(o, K1_CZ_TEKST, LEWO, DYSKI_Y + KARTA_H + 32,
                  T("Instalacja od nowa: podłącz pendrive z Kons K1 i otwórz Instalator jeszcze raz."),
                  k1_kolor(m->tekst2, 255), apl.szer - 2 * LEWO);
@@ -271,8 +305,9 @@ static void rysuj_postep(struct k1_obraz *o, const struct k1_motyw *m)
     if (procent > 0)
         k1_zaokraglony(o, LEWO, GORA + 104, (float)(w * procent / 100 < 8 ? 8 : w * procent / 100), 8, 4,
                        k1_kolor(m->akcent, 255));
-    k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 140, T("Nie wyłączaj komputera ani nie wyjmuj pendrive'a."),
+    k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 140, z_plyty ? T("Nie wyłączaj komputera ani nie wyjmuj płyty.") : T("Nie wyłączaj komputera ani nie wyjmuj pendrive'a."),
              k1_kolor(m->tekst3, 255), 0);
+    rysuj_milczenie(o, m, GORA + 168);
 }
 
 static void rysuj_gotowe(struct k1_obraz *o, const struct k1_motyw *m)
@@ -288,7 +323,9 @@ static void rysuj_gotowe(struct k1_obraz *o, const struct k1_motyw *m)
         return;
     }
     k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 64, T("Kons K1 jest na dysku tego komputera."), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 88, T("Wyłącz komputer, wyjmij pendrive i włącz go ponownie."), k1_kolor(m->tekst, 255), 0);
+    k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 88, z_plyty ? T("Wyłącz komputer, wyjmij płytę i włącz go ponownie.")
+                                                     : T("Wyłącz komputer, wyjmij pendrive i włącz go ponownie."),
+             k1_kolor(m->tekst, 255), 0);
     /* 0.14.8 step 1 (ADR 0072): the boot entry "Kons K1" — or, when the firmware took none, its boot menu; step 2: beside
      * another system first only with the switch D1 */
     if (wpis != K1_WPIS_ZAPISANY)
@@ -356,17 +393,6 @@ static void rysuj_sb(struct k1_obraz *o, const struct k1_motyw *m)
     }
 }
 
-static void rysuj_blad(struct k1_obraz *o, const struct k1_motyw *m)
-{
-    int pusty = cel == CEL_CALY && (wynik == K1_INST_BLAD_ZAPIS || wynik == K1_INST_BLAD_SPRAWDZ ||
-                                    wynik == K1_INST_BLAD_PRZERWANE || wynik == K1_INST_BLAD_ODCZYT);
-    k1_tekst(o, K1_CZ_TYTUL, LEWO, GORA + 26, T("Nie udało się"), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_TEKST, LEWO, GORA + 64, k1_inst_blad_tekst(wynik), k1_kolor(m->tekst, 255), apl.szer - 2 * LEWO);
-    if (pusty)
-        k1_tekst(o, K1_CZ_MALA, LEWO, GORA + 92, T("Dysk może być teraz pusty. Spróbuj jeszcze raz."),
-                 k1_kolor(m->tekst3, 255), 0);
-}
-
 void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
 {
     struct k1_przycisk p[2];
@@ -405,5 +431,5 @@ void rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     if (p[0].etykieta != NULL)
         k1_przycisk(o, m, &p[0], K1_CZ_TEKST_MOCNA, hover == 10, !(stan == S_LISTA && wybrany < 0) && !(stan == S_GDZIE && opcja < 0));
     if (p[1].etykieta != NULL) /* 0.14.8 step 1: the wiping button is the second one, active after "USUŃ" */
-        k1_przycisk(o, m, &p[1], K1_CZ_TEKST_MOCNA, hover == 11, !(stan == S_POTWIERDZ && !potwierdzone()));
+        k1_przycisk(o, m, &p[1], K1_CZ_TEKST_MOCNA, hover == 11, !(stan == S_POTWIERDZ && !potwierdzone()) && !(stan == S_BLAD && !awaria_raport_mozna()));
 }

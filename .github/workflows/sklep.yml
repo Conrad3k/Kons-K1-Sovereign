@@ -135,7 +135,7 @@ jobs:
         id: klucze
         run: |
           echo "apt=k1-apt-${ImageOS:-ubuntu}-${ImageVersion:-0}-${{ hashFiles('scripts/przygotuj-srodowisko.sh') }}" >> "$GITHUB_OUTPUT"
-          echo "pobrane=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'strefy/czcionki.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
+          echo "pobrane=k1-pobrane-${{ hashFiles('scripts/wspolne.sh', 'jadro/oprogramowanie-kart.txt', 'jadro/pliki-wzmacniaczy.txt', 'strefy/baza.txt', 'strefy/przegladarka.txt', 'strefy/czcionki.txt', 'src/zewnetrzne/va/zrodla.txt', 'src/zewnetrzne/ffmpeg/zrodla.txt', 'src/zewnetrzne/mesa/zrodla.txt') }}" >> "$GITHUB_OUTPUT"
           echo "mesa=k1-mesa-${{ hashFiles('src/zewnetrzne/mesa/**', 'scripts/zbuduj-mese.sh', 'scripts/wspolne.sh') }}" >> "$GITHUB_OUTPUT"
 
       - name: Restore the packages (cache)

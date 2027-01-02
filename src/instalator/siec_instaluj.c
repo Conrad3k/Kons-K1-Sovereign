@@ -20,11 +20,14 @@
 #include "monocypher.h"
 #include "siec.h"
 #include "start.h"
+#include "system.h"
+#include "urzadzenia.h"
+#include "zrodlo.h"
 
 #define TAG "K1-INSTALATOR"
 #define KAWALEK (1u << 20)
 
-static uint8_t bufor[KAWALEK], bufor2[KAWALEK];
+static uint8_t bufor[KAWALEK];
 
 /* The release's K1-EFI as the package holds it: the front and the back in memory, zeros elsewhere (the slots and
  * grubenv: start.c never reads them — they stay where they are on the disk). */
@@ -43,23 +46,8 @@ static int czytaj_w(void *ctx, uint64_t od, void *buf, uint32_t n)
     return 0;
 }
 
-static int czytaj_d(void *ctx, uint64_t od, void *buf, uint32_t n)
-{
-    (void)ctx;
-    return k1_czytaj_calosc(FD_CEL, buf, n, od);
-}
-
-static int pisz_d(void *ctx, uint64_t od, const void *buf, uint32_t n)
-{
-    (void)ctx;
-    return k1_pisz_calosc(FD_CEL, buf, n, od);
-}
-
-static int synchronizuj_d(void *ctx)
-{
-    (void)ctx;
-    return fdatasync(FD_CEL);
-}
+/* The disk's own commands, tried again when it fails (ADR 0135: zrodlo.c). */
+static struct urzadzenie dysk = { FD_CEL, 0 };
 
 static void etap_startu(int procent)
 {
@@ -74,7 +62,7 @@ static int blake_dysku(uint64_t od, uint64_t n, uint8_t out[32])
     crypto_blake2b_init(&c, 32);
     for (i = 0; i < n; i += KAWALEK) {
         size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0)
+        if (czytaj_urz(&dysk, od + i, bufor, (uint32_t)ile) != 0)
             return -1;
         crypto_blake2b_update(&c, bufor, ile);
     }
@@ -105,7 +93,7 @@ static int sprawdz_paczke(const struct siec_dysk *d, int test, int teraz, struct
     k1_sha256_init(&c);
     for (i = 0; i < bajty; i += KAWALEK) {
         size_t ile = bajty - i < KAWALEK ? (size_t)(bajty - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0)
+        if (czytaj_urz(&dysk, od + i, bufor, (uint32_t)ile) != 0)
             return K1_INST_BLAD_ZAPIS;
         k1_sha256_dodaj(&c, bufor, ile);
         etap((int)(1 + 19 * (i + ile) / bajty), K1_INST_ETAP_SPRAWDZANIE);
@@ -126,20 +114,20 @@ static int pliki_startowe(const struct siec_dysk *d, const struct k1_paczka *p)
     static struct k1_fat32 f;
     static struct k1_fat32_drzewo t;
     static uint8_t zajete[K1_FAT32_MAPA];
-    uint64_t od = d->pocz + K1_POCZ_PACZKA_OFF, bez[3];
+    uint64_t od = d->pocz + K1_POCZ_PACZKA_OFF, pomin[3];
     uint8_t *przod = malloc((size_t)p->przod_bajty), *tyl = malloc(p->tyl_bajty ? (size_t)p->tyl_bajty : 1), s[32];
     struct wirtualna w = { przod, tyl, p->przod_bajty, p->tyl_od, p->tyl_bajty };
     struct k1_fat32_we we = { czytaj_w, &w, p->efi_bajty };
-    struct start_cel cel = { { czytaj_d, NULL, d->e.uklad.fat_bajty }, pisz_d, synchronizuj_d };
+    struct start_cel cel = { { czytaj_urz, &dysk, d->e.uklad.fat_bajty }, pisz_urz, synchronizuj_urz };
     struct k1_uklad u;
     enum start_wynik r = START_BLAD_ZRODLO;
     if (przod == NULL || tyl == NULL || k1_czytaj_calosc(FD_CEL, przod, (size_t)p->przod_bajty, od + k1_paczka_przod_od(p)) != 0 ||
         k1_czytaj_calosc(FD_CEL, tyl, (size_t)p->tyl_bajty, od + k1_paczka_tyl_od(p)) != 0 || k1_paczka_uklad(p, przod, &u) != 0)
         goto koniec;
-    bez[0] = u.grubenv_off;
-    bez[1] = u.slot_off[0];
-    bez[2] = u.slot_off[1];
-    if (k1_fat32_otworz(&f, &we) != 0 || k1_fat32_drzewo(&f, &t, zajete) != 0 || k1_fat32_skrot(&f, &t, bez, 3, s) != 0 ||
+    pomin[0] = u.grubenv_off;
+    pomin[1] = u.slot_off[0];
+    pomin[2] = u.slot_off[1];
+    if (k1_fat32_otworz(&f, &we) != 0 || k1_fat32_drzewo(&f, &t, zajete) != 0 || k1_fat32_skrot(&f, &t, pomin, 3, s) != 0 ||
         crypto_verify32(s, p->start.skrot) != 0) {
         k1_log(TAG, "zainstaluj: pliki startowe paczki niezgodne z manifestem — nic nie zmieniono");
         r = START_BLAD_SPRAWDZ;
@@ -149,7 +137,7 @@ static int pliki_startowe(const struct siec_dysk *d, const struct k1_paczka *p)
         u.slot_off[0] != d->e.uklad.slot_off[0] || u.slot_off[1] != d->e.uklad.slot_off[1])
         r = START_INNY_UKLAD;
     else
-        r = start_wymien(&we, &cel, bez, p->start.skrot, etap_startu);
+        r = start_wymien(&we, &cel, pomin, p->start.skrot, etap_startu);
     k1_log(TAG, "pliki startowe: %s", r == START_WYMIENIONE ? "wymienione" : r == START_AKTUALNE ? "aktualne"
                                       : r == START_INNY_UKLAD ? "zostają stare (inny układ K1-EFI)"
                                       : r == START_BLAD_MIEJSCE ? "zostają stare (za mało miejsca)" : "błąd");
@@ -161,49 +149,22 @@ koniec:
                                                                                                               : K1_INST_BLAD_ZAPIS;
 }
 
-/* `n` bytes from `od` to `cel` on the disk, read back and compared. Progress p_od..p_do %. */
-static int kopiuj(uint64_t od, uint64_t n, uint64_t cel, int p_od, int p_do)
-{
-    uint64_t i;
-    for (i = 0; i < n; i += KAWALEK) {
-        size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0 || k1_pisz_calosc(FD_CEL, bufor, ile, cel + i) != 0 ||
-            ((i + ile) % (16u * KAWALEK) == 0 && fdatasync(FD_CEL) != 0))
-            return K1_INST_BLAD_ZAPIS;
-        etap(p_od + (int)((uint64_t)(p_do - p_od) * (i + ile) / n / 2), K1_INST_ETAP_KOPIA);
-    }
-    if (fdatasync(FD_CEL) != 0)
-        return K1_INST_BLAD_ZAPIS;
-    for (i = 0; i < n; i += KAWALEK) {
-        size_t ile = n - i < KAWALEK ? (size_t)(n - i) : KAWALEK;
-        if (k1_czytaj_calosc(FD_CEL, bufor, ile, od + i) != 0 || k1_czytaj_calosc(FD_CEL, bufor2, ile, cel + i) != 0)
-            return K1_INST_BLAD_ZAPIS;
-        if (memcmp(bufor, bufor2, ile) != 0)
-            return K1_INST_BLAD_SPRAWDZ;
-        etap(p_od + (int)((uint64_t)(p_do - p_od) * (n + i + ile) / n / 2), K1_INST_ETAP_SPRAWDZANIE);
-    }
-    return 0;
-}
-
 /* grubenv: try slot `slot` once on the next start (written, read back). */
 static int sprobuj(const struct siec_dysk *d, int slot)
 {
-    uint8_t env[K1_GRUBENV_BAJTY], env2[K1_GRUBENV_BAJTY];
+    uint8_t env[K1_GRUBENV_BAJTY];
     struct k1_grubenv g = d->e.env;
     g.nowy = "ab"[slot];
     g.proba = 0;
     if (g.slot != 'b')
         g.slot = 'a';
     k1_grubenv_zbuduj(&g, env);
-    if (k1_pisz_calosc(FD_CEL, env, sizeof env, d->e.uklad.grubenv_off) != 0 || fdatasync(FD_CEL) != 0 ||
-        k1_czytaj_calosc(FD_CEL, env2, sizeof env2, d->e.uklad.grubenv_off) != 0 || memcmp(env, env2, sizeof env) != 0)
-        return K1_INST_BLAD_ZAPIS;
-    return 0;
+    return zapisz_maly(env, sizeof env, d->e.uklad.grubenv_off, "zapis grubenv");
 }
 
 int siec_zainstaluj(const struct siec_dysk *d, int test, int teraz)
 {
-    static uint8_t man[2 * K1_MANIFEST_BAJTY];
+    static uint8_t man[SYSTEM_MANIFESTY];
     uint64_t slot = d->e.uklad.slot_off[d->wolne], od = d->pocz + K1_POCZ_PACZKA_OFF;
     uint8_t s[32], zera[K1_POCZ_ZNAK];
     struct k1_paczka p;
@@ -224,16 +185,11 @@ int siec_zainstaluj(const struct siec_dysk *d, int test, int teraz)
     if (r != 0)
         return r;
     k1_log(TAG, "zainstaluj: system %s do miejsca %c; działający system i dane nietknięte", p.slot.tekst, "ab"[d->wolne]);
-    memset(man, 0, sizeof man); /* the slot names no system while it is written */
-    if (k1_pisz_calosc(FD_CEL, man, sizeof man, slot + k1_slot_man_off(d->e.uklad.slot_bajty)) != 0)
-        return K1_INST_BLAD_ZAPIS;
-    r = kopiuj(od + k1_paczka_slot_od(), p.slot_bajty, slot, 40, 94);
-    if (r != 0)
-        return r;
     memcpy(man, p.man_slot, K1_MANIFEST_BAJTY);
     memcpy(man + K1_MANIFEST_BAJTY, p.man_start, K1_MANIFEST_BAJTY);
-    if (k1_pisz_calosc(FD_CEL, man, sizeof man, slot + k1_slot_man_off(d->e.uklad.slot_bajty)) != 0 || fdatasync(FD_CEL) != 0)
-        return K1_INST_BLAD_ZAPIS;
+    r = system_do_slotu(FD_CEL, od + k1_paczka_slot_od(), &p.slot, man, slot, d->e.uklad.slot_bajty, 40, 96);
+    if (r != 0)
+        return r;
     r = sprobuj(d, d->wolne);
     if (r != 0)
         return r;

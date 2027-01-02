@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.33.5)
+## Co już jest (0.34.0)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, strefa czasowa (34 strefy w Ustawienia → Data i czas, także dla przeglądarki i aplikacji ze Sklepu), motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -22,25 +22,25 @@ zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl
 - **Bluetooth:** klawiatury, myszy, słuchawki i głośniki; znak na górnym pasku, parowanie w Ustawienia → Bluetooth.
 - **Powiadomienia:** nowa wersja K1, strony z Przeglądarki i Discord w prawym górnym rogu; lista pod dzwonkiem, „Nie przeszkadzać”, wybór źródeł w
   Ustawienia → Powiadomienia.
-- **Sieć:** kabel, Wi-Fi (Intel, Qualcomm Atheros, MediaTek, Realtek, Ralink; także karty na USB) i internet z telefonu z Androidem po kablu USB.
+- **Sieć:** kabel, Wi-Fi (Intel, Qualcomm do Wi-Fi 7, MediaTek, Realtek, Broadcom, Marvell, Ralink; także karty na USB) i internet z telefonu z Androidem po kablu USB.
 - **Laptop:** gładzik z powiększaniem dwoma palcami i gestami trzema palcami, plany zasilania, jasność, **uśpienie** (menu Start, pokrywa, przycisk zasilania), które pilnuje baterii; sterowniki kart i ich pliki ładują się z podpisanego obrazu `sterowniki.img` dopiero pod wykryty sprzęt.
 - **Bezpieczeństwo:** Secure Boot z kluczem K1, podpisane moduły jądra ładowane wyłącznie przez izolowany proces `ladowacz`, hasło tylko na ekranie zabezpieczeń (Ctrl+Alt+Del) i przy włączaniu, zgoda na nową
-  klawiaturę i kartę sieciową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
+  klawiaturę, kartę sieciową i kartę dźwiękową z USB, klucz do danych poza pamięcią na czas snu, podpisane aktualizacje z możliwością powrotu, tryb ratunkowy.
 
-**Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI, USB
-i mikrofonu słuchawek Bluetooth, większości kart Wi-Fi Broadcom i nowszych Qualcomm (WCN6855, WCN7850), internetu z iPhone'a po kablu, głośników ze wzmacniaczami Cirrus, hibernacji, usypiania po
-bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
+**Czego jeszcze nie ma:** Rozmów głosowych na stronach (Meet, Teams), kamery, dźwięku przez HDMI
+i mikrofonu słuchawek Bluetooth, internetu z iPhone'a po kablu, modemów LTE, dźwięku najnowszych laptopów Intela (SoundWire),
+szybkiej grafiki na kartach NVIDIA i Intel Arc, hibernacji, usypiania po bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt), punkt 3. Wygląd: [`WYGLAD.md`](WYGLAD.md).
 
 ## Uruchom w maszynie wirtualnej
-1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso` (bez przeglądarki i bez dodatkowego obrazu
-   sterowników sprzętowych — K1 nie ma napędu CD; maszyny wirtualne działają na sterownikach wbudowanych, a przeglądarka
-   i `sterowniki.img` są na pendrive'ie i dysku).
+1. Pobierz obraz: **Releases** → najnowsze `k1-vX.Y.Z` → plik `k1-X.Y.Z.iso`. Jest w nim cały system: z płyty K1 startuje, otwiera
+   Przeglądarkę i instaluje się na dysku maszyny.
    (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
-2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*, bez dysku twardego.
-   - Pamięć: **1024 MB**, procesory: **2**.
+2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*. Dysk twardy jest potrzebny tylko do instalacji (co najmniej 8 GB).
+   - Pamięć: co najmniej **2048 MB**, z Przeglądarką **4096 MB**; procesory: **2**.
    - Mysz i klawiatura działają od razu. Urządzenie wskazujące może być myszą PS/2 albo tabletem USB (System → Płyta główna);
      z tabletem kursora nie trzeba „łapać”.
-   - „Włącz EFI” może być włączone albo nie.
+   - **Włącz EFI** (System → Płyta główna), jeśli chcesz zainstalować K1 na dysku maszyny: zainstalowany K1 uruchamia się tylko przez
+     UEFI. Z samej płyty K1 działa też bez niego, a Instalator powie, gdy go brakuje.
    - Ekran: kontroler **VMSVGA**, pamięć wideo **64 MB lub więcej** (większe rozdzielczości
      potrzebują więcej pamięci karty). Rozdzielczość wybiera się w K1:
      **Ustawienia → Ekran** (tam też wielkość interfejsu — „Skala”; w maszynie wirtualnej K1 dobiera zwykle 100 %). Gdyby przy VMSVGA obraz w ogóle się nie pojawił, zmień kontroler na
@@ -48,20 +48,17 @@ bezczynności, zapisu na pendrive'y NTFS. Pełna lista: [`DO_ZROBIENIA.txt`](DO_
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "NAZWA MASZYNY" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
    - Pamięć masowa: napęd optyczny → wybierz pobrany plik ISO. Sieć i dźwięk działają
      na domyślnych kartach VirtualBoksa (także przy typie *Other/Unknown*); można je wyłączyć.
-   - Przeglądarki, aplikacji ze Sklepu ani obrazu dodatkowych sterowników sprzętu z ISO nie ma: ich obrazy leżą obok systemu
-     na pendrive'ie albo dysku, a K1 nie czyta płyt. Wtedy K1 działa na sterownikach wbudowanych (wystarczających maszynom
-     wirtualnym), a przy Przeglądarce pokaże okienko, że jej tu nie ma.
-   - **Przeglądarka w maszynie wirtualnej** wymaga obrazu na pendrive'a zamiast ISO: rozpakuj `k1-X.Y.Z-usb.img.xz`, zamień
-     go na dysk (`VBoxManage convertfromraw k1-X.Y.Z-usb.img k1.vdi`) i podłącz jako dysk SATA. K1 startuje wtedy po polsku
-     od razu na pulpit, a język zmienisz w Ustawieniach. Włącz też wirtualizację w samej maszynie: System → Procesor →
+   - **Instalacja na dysk maszyny:** na ekranie powitalnym *Zainstaluj K1* albo znak K1 → **Instalator**. Po instalacji wyjmij
+     płytę z napędu i uruchom maszynę jeszcze raz. Z samej płyty też można pracować, ale dane znikają po wyłączeniu.
+   - **Przeglądarka w maszynie wirtualnej** wymaga włączonej wirtualizacji w samej maszynie: System → Procesor →
      „Enable Nested VT-x/AMD-V” (gdy pole jest szare: `VBoxManage modifyvm "NAZWA MASZYNY" --nested-hw-virt on`).
      Przeglądarki w samym VirtualBoksie jeszcze nie sprawdziliśmy; najpewniej działa na prawdziwym komputerze.
 3. Uruchom. Po kilku sekundach pojawi się ekran powitalny (najpierw wybór języka), a po nim pulpit. Z myszą PS/2 kliknij w okno maszyny, żeby ją „złapać”
    (prawy Ctrl ją uwalnia). Polskie znaki: prawy Alt + litera (np. prawy Alt + a = ą).
 4. Wyłączenie: znak K1 na dolnym pasku → **Wyłącz**.
 
-Działa też w VMware (UEFI lub BIOS) i QEMU/virt-manager (karta `std` lub `virtio`; nie `vmware` —
-sterownik VMware nie działa z tą kartą QEMU); Hyper-V — jeszcze nie.
+Działa też w VMware (UEFI lub BIOS; do instalacji na dysku UEFI) i QEMU/virt-manager (karta `std` lub `virtio`; nie `vmware` —
+sterownik VMware nie działa z tą kartą QEMU); Hyper-V (generacja 1 tylko z płyty, generacja 2 także z dysku) ma swoje sterowniki od 0.33.6, ale nikt go jeszcze nie sprawdził.
 
 ## Uruchom na laptopie; z pendrive'a, z zapisem danych
 Na pendrive jest osobny obraz: **`k1-X.Y.Z-usb.img.xz`** (Releases). Ma miejsce na dane użytkownika
@@ -69,9 +66,9 @@ Na pendrive jest osobny obraz: **`k1-X.Y.Z-usb.img.xz`** (Releases). Ma miejsce 
 zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive zostanie w całości nadpisany.
 1. Nagraj `k1-X.Y.Z-usb.img.xz` na pendrive (≥ 2 GB): w Windowsie **Rufus** → wybierz plik
    (Rufus sam rozpakuje .xz; jeśli zapyta — tryb obrazu DD) → Start. Albo balenaEtcher.
-   (Obraz `.iso` też zadziała z pendrive'a, ale bez zapisu danych — po wyłączeniu wszystko znika,
+   (Obraz `.iso` też zadziała z pendrive'a — także instalacja — ale bez zapisu danych: po wyłączeniu wszystko znika,
    a Ustawienia → Hasło piszą „Nie znaleziono miejsca na dane”. Sprawdzisz w Ustawieniach → Informacje:
-   „Dane: zaszyfrowane na nośniku K1”.)
+   „Dane: zaszyfrowane na pendrivie K1 (partycja K1-DANE)”.)
    Pendrive od pierwszego startu ma na dane całą swoją pojemność (ile zajęte, ile zostało: Ustawienia → Miejsce).
 2. Włącz laptop, wciskaj **F12** (inne laptopy: Esc, F8, F9 albo F11) i wybierz pendrive (USB HDD). Laptop startuje przez UEFI
    (ThinkPad: Startup → **UEFI/Legacy Boot**: *Both* albo *UEFI Only*).
@@ -108,7 +105,7 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    hasło = nowe konto** (dane zaszyfrowane starym hasłem przepadają — trzeba nagrać pendrive od nowa). Okno, które w
    środku pracy prosi o hasło K1, to podróbka — K1 pyta o nie tylko po Ctrl+Alt+Del i przy włączaniu.
    **Gdy K1 nie wstaje**: przy starcie wciśnij **Esc** w pierwszej sekundzie (albo K1 sam pokaże menu po
-   dwóch nieudanych startach) → *Tryb ratunkowy*: *Uruchom poprzednią wersję* albo *Zapisz raport na pendrive* (pendrive
+   dwóch nieudanych startach) → *Tryb ratunkowy*: *Uruchom poprzednią wersję* (zaraz po instalacji: *Uruchom zapasową kopię*) albo *Zapisz raport na pendrive* (pendrive
    z FAT32 — raport dołącz do zgłoszenia na GitHubie). Gdy po starcie przez 90 s nic się nie pokaże (zostaje logo albo
    czarny ekran), K1 sam zapisze raport na podłączony zwykły pendrive z FAT32.
 7. **Instalacja na dysk laptopa** (cały dysk): znak K1 → **Instalator** (albo od razu *Zainstaluj K1* na ekranie
@@ -118,6 +115,9 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    F12 → dysk), a zaszyfrowane dane użytkownika mają cały dysk. Język i motyw zostają takie jak
    na pendrivie; innych danych z pendrive'a K1 nie przenosi (nowe konto). **Ustaw hasło** (punkt 6) — bez niego złodziej laptopa może odczytać dane. Dysk: co najmniej 4 GB (K1 zajmuje
    3 GB na system i jego aktualizacje, reszta to dane).
+   **Gdy instalacja się nie uda**, okno mówi, co się stało, gdzie (dysk, pendrive albo płyta) i co teraz zrobić; druga próba zaczyna
+   tam, gdzie skończyła się pierwsza. „Zapisz raport na pendrive” zbiera wszystko, co potrzebne do zgłoszenia. K1 najpierw próbuje dysku,
+   a dopiero potem coś na nim usuwa. Na dysku są dwie kopie systemu: gdy jedna się zepsuje, tryb ratunkowy uruchomi drugą.
    **Instalacja obok Windowsa** (Windows zostaje; K1 bierze tylko wolne miejsce, najmniej 16 GB):
    1. W Windowsie **zapisz klucz odzyskiwania BitLockera**, jeśli dysk jest zaszyfrowany: wyszukaj „Zarządzaj funkcją
       BitLocker” → „Utwórz kopię zapasową klucza odzyskiwania” (albo konto Microsoft → urządzenia). Windows może raz o niego
@@ -165,10 +165,11 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    (bywa w „CPU Configuration”): *Enabled*; F10 zapisuje. Bez tego K1 powie, że przeglądarka nie może ruszyć. Sesje
    (okienko „Którą sesję otworzyć?” po kliknięciu Przeglądarki): **Ogólna** i **Bank** pamiętają zalogowania, zakładki i historię (zaszyfrowane
    w danych K1), **Prywatna** zapomina wszystko po zamknięciu. Ustawienia → **Przeglądarka**: pamięta / zapomina, zmiana
-   nazwy, „Wyczyść dane…”. **Pamięć:** sesja bierze tyle pamięci, ile w tej chwili potrzebuje (najwyżej pamięć
-   komputera minus 768 MB na 4 GB albo 1 GB na 8 GB, które K1 zostawia sobie), a nieużywaną oddaje K1 sama po kilku
-   sekundach; na 4 GB zmieszczą się dwie lekkie sesje naraz. Gdy pamięci zaczyna brakować, K1 najpierw zabiera ją
-   sesjom w tle, potem pokazuje okienko „Mało pamięci” z sesjami i „Zamknij”; ile używa każda sesja — w Zasobach.
+   nazwy, „Wyczyść dane…”. **Pamięć:** K1 dzieli pamięć komputera co sekundę: najpierw każda sesja dostaje to, czego potrzebuje,
+   potem więcej ma to, co widać na ekranie. 768 MB na komputerze z 4 GB (1 GB od 6 GB) zostaje dla K1. Na 4 GB zmieszczą się
+   Przeglądarka i Discord albo dwie lekkie sesje. Gdy pamięci zaczyna brakować, K1 zabiera po trochu sesjom w tle, potem pokazuje okienko
+   „Mało pamięci” z sesjami i „Zamknij”. **Zasoby → Pamięć** pokazują, kto ją zajmuje; jaśniejsza część paska to pliki, które
+   sesja trzyma pod ręką, a K1 odbierze, gdy będą potrzebne (więcej: [`pamiec.md`](komponenty/pamiec.md)).
 
 ## Klucz podpisu (opiekun repozytorium, jednorazowo)
 Wydania K1 podpisuje GitHub kluczem, który zna tylko właściciel repozytorium (i GitHub). **Klucz nie trafia nigdzie

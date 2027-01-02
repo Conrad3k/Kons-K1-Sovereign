@@ -83,7 +83,7 @@ K1 to pierwsze wydanie systemu Kons, objęte pełnym wsparciem aktualizacyjnym i
 
 ## Jak zacząć
 
-1. **Pobierz** obraz USB z zakładki [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) i nagraj go na pendrive (np. programem Rufus).
+1. **Pobierz** obraz USB z zakładki [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) i nagraj go na pendrive (np. programem Rufus). Do maszyny wirtualnej albo na płytę wybierz plik ISO - z niego też można zainstalować K1.
 2. **Uruchom komputer z pendrive'a.** Ekran powitalny zapyta o język i motyw, a jeszcze przed decyzją o instalacji pokaże kartę „Twój komputer” - co widzi K1 i czy dostępna będzie szybka grafika.
 3. **Używaj K1 z pendrive'a albo zainstaluj go na dysku** - na całym lub obok Windowsa.
 
@@ -106,7 +106,8 @@ Szczegóły krok po kroku znajdziesz w [instrukcji](docs/INSTRUKCJA.md).
 | **AMD**, zintegrowane oraz dedykowane | Obsługiwana |
 | **Intel**, zintegrowane z serii Intel HD/UHD Graphics (od szóstej generacji procesorów Core) oraz nowsze, do układów Meteor Lake i Arrow Lake | Obsługiwana |
 | **Starsze karty** | K1 działa normalnie, a strony i aplikacje trzecie rysuje procesor |
-| **Najnowsze układy Intela i karty Arc** | Planowana |
+| **Najnowsze układy Intela i karty Arc** | Planowana; obraz na ekranie już działa |
+| **NVIDIA** | Sam obraz na ekranie, bez akceleracji |
 
 > [!WARNING]
 > **ISTOTNE:** Akceleracja GPU, zwłaszcza AMD, może zawierać błędy i powodować powstawanie artefaktów obrazu. Jeśli jesteś osobą z epilepsją, przed wydaniem 1.0.0 zalecamy nie używać akceleracji.

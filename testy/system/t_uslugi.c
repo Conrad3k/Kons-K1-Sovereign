@@ -262,6 +262,17 @@ static void t_klatka(const char *nazwa, int uid, const char *const *fds)
     t_klatka_grupy(nazwa, nazwa, 0, uid, fds);
 }
 
+/* ADR 0139: the kernel never takes the last 32 MiB of what the desktop needs (its programs' pages too); an application has none */
+static void t_chroniona(void)
+{
+    char e[32], g[32], a[32];
+    read_file("/rdzen/jadro/sys/fs/cgroup/ekran/memory.min", e, sizeof e);
+    read_file("/rdzen/jadro/sys/fs/cgroup/gui/memory.min", g, sizeof g);
+    read_file("/rdzen/jadro/sys/fs/cgroup/skarbiec/memory.min", a, sizeof a);
+    check(strtoull(e, NULL, 10) == 32u << 20 && strtoull(g, NULL, 10) == 32u << 20 && strtoull(a, NULL, 10) == 0,
+          "pulpit: chroniona pamięć ekranu i gui (memory.min), skarbiec bez niej", "ekran %s, gui %s, skarbiec %s", e, g, a);
+}
+
 void t_klatki(void)
 {
     /* ekran keeps the core's file of spare characters for its clients (0.31.0, ADR 0123); nadzorca sends it after the
@@ -288,6 +299,7 @@ void t_klatki(void)
     for (j = 0; j < 100 && find_process("gui") == 0; j++)
         msleep(100);
     t_klatka("gui", K1_UID_GUI, fd_okna);
+    t_chroniona();
     /* Applications are started on request (here: of the test channel, normally of gui) */
     for (i = 0; i < sizeof apl / sizeof apl[0]; i++)
         zapytaj(k1_komunikat_nowy(K1_KOM_URUCHOM, 0, apl[i].apl, 0, 0, 0, 0), NULL, 10);

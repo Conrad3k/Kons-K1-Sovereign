@@ -42,6 +42,12 @@ static void tabela_i_stan(void)
     EXPECT(strcmp(k1_dzw_zrodlo_nazwa(K1_DZW_ZRODLO_WBUDOWANY), "Wbudowany") == 0 &&
            strcmp(k1_dzw_zrodlo_nazwa(K1_DZW_ZRODLO_SLUCHAWKI), "W słuchawkach") == 0 && k1_dzw_zrodlo_nazwa(9)[0] == 0);
     /* the jacks: an outside microphone's, never a built-in one or the headphones' */
+    EXPECT(k1_dzw_kontrolka_usb("Headset Playback Volume", 1) && k1_dzw_kontrolka_usb("PCM Playback Switch", 0) &&
+           k1_dzw_kontrolka_usb("Speaker Playback Volume", 1) && k1_dzw_kontrolka_usb("Mic Capture Volume", 1) &&
+           k1_dzw_kontrolka_usb("Headset Capture Switch", 0) && k1_dzw_kontrolka_usb("Capture Switch", 0));
+    EXPECT(!k1_dzw_kontrolka_usb("Mic Playback Volume", 1) && !k1_dzw_kontrolka_usb("Sidetone Playback Switch", 0) &&
+           !k1_dzw_kontrolka_usb("PCM Playback Switch", 1) && !k1_dzw_kontrolka_usb("Auto Gain Control", 0) &&
+           !k1_dzw_kontrolka_usb("", 0) && !k1_dzw_kontrolka_usb("Line In Playback Volume", 1));
     EXPECT(k1_dzw_gniazdo_mikrofonu("Mic Jack") && k1_dzw_gniazdo_mikrofonu("Headset Mic Jack") &&
            k1_dzw_gniazdo_mikrofonu("Front Mic Jack"));
     EXPECT(!k1_dzw_gniazdo_mikrofonu("Internal Mic Phantom Jack") && !k1_dzw_gniazdo_mikrofonu("Headphone Jack") &&

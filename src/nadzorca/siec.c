@@ -8,6 +8,8 @@
  * the first one with a cable. No address ever goes to the log (niezmiennik 8). */
 #include "nadzorca.h"
 
+#include "k1_urz_wejscia.h"
+
 #include <arpa/inet.h>
 #include <net/if.h>
 #include <linux/filter.h>
@@ -30,7 +32,7 @@ static struct karta {
     int kabel;
     uint32_t id;  /* PCI vendor:device, or USB idVendor:idProduct (usb); 0 unknown */
     int usb;
-    int zgoda;     /* 0.31.0: it may work (siec_zgoda.c: a new one from USB asks first) */
+    int zgoda;     /* 0.31.0: it may work (zgoda_usb.c: a new one from USB asks first) */
     char slot[32]; /* the device's name in sysfs (PCI: 0000:00:19.0) — siec_stan.c skips it in its PCI list */
     int predkosc, dupleks;                      /* the link: Mb/s (0: none), K1_SIEC_DUPLEKS_* */
     char sterownik[K1_SIEC_STEROWNIK_MAKS + 1]; /* the kernel driver */
@@ -269,7 +271,7 @@ static void przejrzyj(void)
             continue;
         stara = karta_nr(nowe[n].nr);
         nowe[n].zgoda = !nowe[n].usb || (stara != NULL && stara->zgoda) ||
-                        siec_zgoda(nowe[n].nazwa, nowe[n].id, nowe[n].mac);
+                        zgoda_usb(K1_URZ_KARTA_SIECI, nowe[n].nazwa, nowe[n].id, nowe[n].mac);
         nowe[n].kabel &= nowe[n].zgoda;
         if (nowe[n].zgoda && (stara == NULL || !stara->zgoda)) {
             int r = siec_wlacz_karte(nowe[n].nr);
@@ -444,7 +446,7 @@ void siec_sprawdz(double t)
     nastepne = t + SPRAWDZ_CO;
     sprawdz_karty();
     wifi_przejrzyj(); /* 0.9.1: the Wi-Fi card (wifi.c) */
-    siec_zgoda_koniec_przegladu(); /* both kinds were seen */
+    zgoda_usb_koniec_przegladu(K1_URZ_KARTA_SIECI); /* both kinds were seen */
     siec_stan_karty(); /* after the card siec has may have changed */
 }
 

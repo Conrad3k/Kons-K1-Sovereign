@@ -1,5 +1,7 @@
 #!/bin/sh
 # Test etapu (ADR 0018): instalator — K1 z pendrive'a na pusty dysk SATA i start z dysku.
+# 0. płyta (obraz ISO, UEFI; 0.33.6, ADR 0136) + pusty dysk: sterowniki i Przeglądarka z płyty, instalacja z niej, w miejscach
+#    A i B ten sam system (ADR 0135); lista dysków odświeża się sama; pendrive ze zmienionym bajtem systemu — odmowa;
 # 1. pendrive (obraz USB) + pusty dysk 4 GiB: Instalator z menu Start → dysk → „USUŃ” → instalacja;
 #    na dysku GPT z „K1-EFI” i „K1-DANE” (sfdisk), program zapisujący w klatce (UID 105);
 # 2. start z samego dysku (UEFI, bez pendrive'a): pulpit, nowy magazyn na K1-DANE dysku;
@@ -216,8 +218,8 @@ sprawdz("menu Start otwarte", m)
 if not m: koniec()
 klik(int(m.group(1)), int(m.group(2)) + 4 * int(m.group(3)))
 o = czekaj(r"K1-EKRAN: okno (\d+) \(instalacja\) (\d+)x(\d+) w (\d+),(\d+)", czas=30)
-d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: ([\w' ]+)(?:; K1 działa z dysku)?\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", czas=30)
-bez_zrodla = tryb in ("z-iso", "z-dysku")
+d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: ([\w' ]+)(?:, na płycie)?(?:; K1 działa z dysku)?\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", czas=30)
+bez_zrodla = tryb == "z-dysku"
 POTW = r"K1-INSTALACJA: potwierdzenie: dysk \d+; usuń i zainstaluj (\d+),(\d+), anuluj (\d+),(\d+)"
 sprawdz("Instalator: okno z listą dysków (1 dysk" + (")" if bez_zrodla else ", system do skopiowania z pendrive'a)"),
         o and d and d.group(1) == "1" and (bez_zrodla or d.group(2) == "jest"), d.group(0) if d else "brak listy")
@@ -241,20 +243,42 @@ ox, oy = int(o.group(4)), int(o.group(5))
 px, py = ox + int(d.group(6)), oy + int(d.group(7))
 
 if tryb == "z-iso":
-    sprawdz("start z obrazu .iso: Instalator mówi, że nie ma skąd kopiować (0.6.1)",
-            d.group(2) == "brak", d.group(0))
+    # 0.33.6 (ADR 0136, #205): the disc holds the whole system — drivers and zones come from it, the Instalator copies it
+    sprawdz("(0.33.6) płyta: partycja K1-EFI złożona z jej części, tylko do odczytu",
+            q.czekaj(r"K1-NADZORCA: płyta z K1: sr0 — system z niej na dm-\d+ \(\d+ części, 1600 MiB\)", czas=10))
+    sprawdz("(0.33.6) sterowniki z płyty: obraz sprawdzony (dm-verity), ładowacz działa",
+            re.search(r"K1-NADZORCA: obraz sterowników: [^\n]*sprawdzony", tekst()) and "K1-NADZORCA: sterowniki: załadowano" in tekst()
+            and "ładowanie modułów zablokowane" not in tekst())
+    sprawdz("(0.33.6) Przeglądarka z płyty: obraz strefy sprawdzony (dm-verity)",
+            czekaj(r"K1-NADZORCA: obraz strefy przegladarka: [^\n]*sprawdzony", czas=60))
+    sprawdz("(0.33.6) start z obrazu .iso: Instalator ma system do skopiowania", d.group(2) == "jest", d.group(0))
     zrzut("0-z-iso")
-    klik(px, py)  # where the button would be: nothing may start
-    sprawdz("bez kopii systemu nie ma przycisku „Zainstaluj” (nic się nie zaczyna)",
-            cisza(r"potwierdzono|instalator: odmowa", 3))
     # 0.28.0 (ADR 0102): the list refreshes itself, but only when a disk or a stick came or went: nadzorca looks every 10 s
     # too, and a refresh for nothing took the click that came at that moment
     ZMIANA = r"K1-INSTALACJA: dyski się zmieniły — szukam od nowa"
     sprawdz("(0.28.0) NEGATYWNY: dyski te same — lista stoi (także przy okresowym sprawdzaniu nadzorcy, co 10 s)", cisza(ZMIANA, 14))
     n_z, n_d = q.ile(ZMIANA), q.ile(r"K1-INSTALACJA: dyski: \d+")
     monitor(f"drive_add 0 if=none,id=nowy,file={q.out}/m5f-nowy.img,format=raw", "device_add usb-storage,id=nowy,drive=nowy,bus=xhci-n.0")
-    sprawdz("(0.28.0) podłączony pendrive: Instalator sam szuka jeszcze raz i pokazuje listę",
-            czekaj(ZMIANA, od=n_z, czas=30) and czekaj(r"K1-INSTALACJA: dyski: \d+", od=n_d, czas=30))
+    d = None
+    if czekaj(ZMIANA, od=n_z, czas=30):
+        d = czekaj(r"K1-INSTALACJA: dyski: (\d+) \(system do skopiowania: ([\w' ]+), na płycie\); dysk 1 (\d+),(\d+) co (\d+); przycisk (\d+),(\d+)", od=n_d, czas=30)
+    sprawdz("(0.28.0) podłączony pendrive: Instalator sam szuka jeszcze raz i pokazuje listę", d and d.group(2) == "jest")
+    if not d: koniec()
+    klik(ox + int(d.group(3)), oy + int(d.group(4)))
+    n_p = q.ile(POTW)
+    klik(ox + int(d.group(6)), oy + int(d.group(7)))
+    p_ = czekaj(POTW, od=n_p, czas=10)
+    if not p_: sprawdz("z płyty: ekran „Na pewno?”", False); koniec()
+    monitor("sendkey u", "sendkey s", "sendkey u", "sendkey n")
+    klik(ox + int(p_.group(1)), oy + int(p_.group(2)))
+    sprawdz("(0.33.6) instalacja z płyty: źródło zgodne z podpisanymi manifestami",
+            czekaj(r"K1-INSTALATOR: źródło: wersja [0-9.]+, .*, pliki startowe zgodne z manifestem", czas=120))
+    sprawdz("(0.33.6) instalacja z płyty: gotowe", czekaj(r"K1-INSTALATOR: gotowe: K1 zainstalowany", czas=240)
+            and czekaj(r"K1-INSTALACJA: zainstalowano", czas=20))
+    OD_NOWA = r"K1-NADZORCA: partycja K1-DANE pojawiła się po starcie|K1-NADZORCA: instalacja zako"
+    sprawdz("(0.33.6) NEGATYWNY: nowa K1-DANE dysku nie zaczyna sesji od nowa — okno „Gotowe” zostaje",
+            q.cisza(OD_NOWA, 8) and q.ile(OD_NOWA) == 0)
+    zrzut("0-z-iso-gotowe")
     koniec()
 
 if tryb == "uszkodzony":  # One byte of the system on the stick changed
@@ -337,6 +361,25 @@ PY
 SATA="-drive if=none,id=dysk,file=$DYSK,format=raw -device ide-hd,bus=ide.0,drive=dysk"
 rm -f "$TESTY/m5f-nowy.img"; truncate -s 64M "$TESTY/m5f-nowy.img" # plugged in while the Instalator shows its list
 uruchom z-iso 0-z-iso --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --uefi --vga virtio --qemu "$SATA -device qemu-xhci,id=xhci-n"
+# 0.33.6 (ADR 0135): an install puts the same system into both slots — slot A up to the end of its data, B the same bytes
+rowne_miejsca() { # $1 = disk image
+    python3 -I - "$1" <<'PY2'
+import sys
+f = open(sys.argv[1], "rb"); U = 1048576 + 1024
+l = lambda o: (f.seek(U + o), int.from_bytes(f.read(8), "little"))[1]
+n, a, b = l(24), 1048576 + l(32), 1048576 + l(40)
+if n == 0:
+    sys.exit("na dysku nie ma K1-EFI")
+f.seek(a + n - 1048576 + 16); fat = int.from_bytes(f.read(8), "little")  # the manifest: bytes of the system
+for od in [*range(0, fat, 1048576), n - 1048576]:  # the rest of a slot is nobody's
+    f.seek(a + od); x = f.read(1048576); f.seek(b + od)
+    if x != f.read(1048576):
+        sys.exit(f"miejsca A i B różnią się od {od >> 20} MiB")
+PY2
+}
+if rowne_miejsca "$DYSK"; then echo "  [OK]    (0.33.6) instalacja z płyty: ten sam system w miejscach A i B"
+else echo "  [BŁĄD]  (0.33.6) instalacja z płyty: miejsca A i B różne"; r=1; fi
+rm -f "$DYSK"; truncate -s 4G "$DYSK" # the next runs: an empty disk again
 # A stick whose system was changed (one byte of slot A that the checksum covers, near the end of the slot's image:
 # since 0.10.9 step 4 the zone image's hash tree, which no start reads — the stick itself still starts) — refused before
 # any write.

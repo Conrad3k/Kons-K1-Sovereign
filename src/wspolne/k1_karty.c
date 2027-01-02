@@ -98,14 +98,19 @@ int k1_dzwiek_karty_graficznej(unsigned producent)
 
 int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int koniec)
 {
-    int analog = -1, jaki = -1;
+    int analog = -1, jaki = -1, usb = -1;
     for (int i = 0; w != NULL && i < n; i++) {
+        if (w[i].usb) {
+            if (usb < 0 || w[i].karta > w[usb].karta || (w[i].karta == w[usb].karta && w[i].urz < w[usb].urz))
+                usb = i;
+            continue;
+        }
         if (w[i].urz == 0 && (analog < 0 || przed(&w[i], &w[analog])))
             analog = i;
         if (jaki < 0 || przed(&w[i], &w[jaki]))
             jaki = i;
     }
-    return analog >= 0 ? analog : koniec ? jaki : -1;
+    return usb >= 0 ? usb : analog >= 0 ? analog : koniec ? jaki : -1;
 }
 
 static int odtwarza(const struct k1_wezel_dzwieku *odtw, int m, int karta)
@@ -119,14 +124,21 @@ static int odtwarza(const struct k1_wezel_dzwieku *odtw, int m, int karta)
 int k1_mikrofon_dzwieku(const struct k1_wezel_dzwieku *nagr, int n, const struct k1_wezel_dzwieku *odtw, int m,
                         int karta)
 {
-    int sam = -1, tej = -1;
+    int sam = -1, tej = -1, usb = -1, inna = -1;
     for (int i = 0; nagr != NULL && i < n; i++) {
-        if (!odtwarza(odtw, m, nagr[i].karta) && (sam < 0 || przed(&nagr[i], &nagr[sam])))
+        int gra = odtwarza(odtw, m, nagr[i].karta);
+        if (!gra && !nagr[i].usb && (sam < 0 || przed(&nagr[i], &nagr[sam])))
             sam = i;
+        if (!gra && nagr[i].usb && (usb < 0 || nagr[i].karta > nagr[usb].karta))
+            usb = i;
         if (nagr[i].karta == karta && (tej < 0 || przed(&nagr[i], &nagr[tej])))
             tej = i;
+        if (!nagr[i].usb && (inna < 0 || przed(&nagr[i], &nagr[inna])))
+            inna = i;
     }
-    return sam >= 0 ? sam : tej;
+    if (tej >= 0 && nagr[tej].usb)
+        return tej;
+    return usb >= 0 ? usb : sam >= 0 ? sam : tej >= 0 ? tej : inna;
 }
 
 /* 0: a card the broker does not serve */

@@ -5,7 +5,8 @@
  * Where it is looked for, in this order:
  *   1. every K1-EFI partition (format 2) — the internal disks first, then USB sticks: a slot whose manifest names this
  *      very build (/rdzen/system/wydanie), the slot GRUB started first; the image ends where the slot's image ends;
- *   2. a whole virtio disk of exactly the image's size (the QEMU tests with the core on /dev/vda: scripts/uruchom-qemu.sh).
+ *   2. K1's disc (the ISO in a drive or on a stick: plyta.c, 0.33.6, ADR 0136);
+ *   3. a whole virtio disk of exactly the image's size (the QEMU tests with the core on /dev/vda: scripts/uruchom-qemu.sh).
  * Wherever it is found, only bytes that verify against the core's root hash are used: the place is no trust.
  * The device is made once and kept (the kernel's page cache of the checked blocks makes the next start of a zone
  * quicker); before every start its first block is read again — when that fails (the stick was pulled out), it is
@@ -206,7 +207,7 @@ static int szukaj_virtio(const struct obraz_cel *cel, const struct k1_obraz_stre
 static int znajdz_cel(const struct obraz_cel *cel, const struct k1_obraz_strefy *o)
 {
     char dysk[32];
-    const char *pomin = NULL;
+    const char *pomin = NULL, *plyta;
     int fd = -1, pierwszy = 0;
     if (!rozruch_wydanie_jest()) {
         k1_log(TAG, "obraz %s: brak identyfikatora wydania", cel->nazwa);
@@ -223,6 +224,8 @@ static int znajdz_cel(const struct obraz_cel *cel, const struct k1_obraz_strefy 
     if ((fd = szukaj_efi(cel, o, pierwszy, NULL, pomin)) >= 0)
         return fd;
     if ((fd = szukaj_efi(cel, o, 1 - pierwszy, NULL, pomin)) >= 0)
+        return fd;
+    if ((plyta = plyta_wezel()) != NULL && z_k1_efi(cel, o, plyta, &fd))
         return fd;
     return szukaj_virtio(cel, o);
 }

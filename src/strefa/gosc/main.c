@@ -84,6 +84,7 @@ static int sterowanie(void)
     }
     if (write(fd, "gotowa\n", 7) != 7)
         loguj("kanał sterujący: zapis nieudany");
+    pamiec_nacisk(fd); /* ADR 0137 */
     return fd;
 }
 

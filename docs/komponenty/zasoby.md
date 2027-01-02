@@ -11,13 +11,15 @@ czas pracy systemu. Z prawej **panel** wybranej: wiersz tytułu z modelem urząd
 | Plakietka | Panel | Plik |
 |---|---|---|
 | Procesor | wykorzystanie wszystkich rdzeni, usługi i aplikacje z ich procesorem i pamięcią (najwyżej 10 wierszy, dalej „… i jeszcze n”) | `system.c` |
-| Pamięć | wykres, „Sesje przeglądarki” (albo „Strefy”) i usługi | `system.c` |
+| Pamięć | wykres, „Kto zajmuje pamięć” (gdy działa jakaś sesja) i usługi | `pamiec.c` |
 | Sieć | pobieranie (akcent) i wysyłanie (szara linia), rodzaj i wykorzystanie łącza; cały ruch K1, także sesji | `siec.c` |
 | Karta graficzna (przy dwóch: 1 i 2) | obciążenie, taktowanie, pobór mocy, „Czym rysują sesje” | `karta.c` |
 | Bateria (gdy jest) | naładowanie, stan, pobór mocy, czas do rozładowania albo naładowania | `system.c` |
 
-- **Sesja w panelu Pamięć:** kropka w jej kolorze, nazwa, „1,1 GB z 2,8 GB” i pasek — ile używa z tego, ile może dostać
-  (`STREFA_PRZYDZIAL`: granica minus to, co K1 trzyma w jej balonie). Nazwa sesji to tekst użytkownika: nigdy w logu.
+- **„Kto zajmuje pamięć”:** jeden pasek na całą pamięć komputera (K1 szary, każda sesja w swoim kolorze, jaśniej — pliki, które K1
+  odzyska, gdy będą potrzebne) i wiersze: sesje z „w tym 120 MB do odzyskania”, „K1 i jego aplikacje”, „Wolne”. Dodane dają całość; liczby
+  sesji to wszystko, co kosztuje, razem z VMM-em i grafiką (`STREFA_PRZYDZIAL`; jak je czytać: `pamiec.md`). Nazwa sesji to tekst
+  użytkownika: nigdy w logu.
 - **Skala wykresu sieci:** 1, 2 albo 5 × 10ⁿ od 64 KB/s. Wykorzystanie łącza liczy bardziej obciążony kierunek wobec prędkości łącza.
 
 ## Karty graficzne

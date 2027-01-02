@@ -50,7 +50,7 @@ Adresu nie ma w żadnym logu (niezmiennik 8) — tylko „połączono”, maska 
    `SIEC_ROZLACZONO`; siec zamyka gniazdo i zapomina dzierżawę. Nowy kanał (siec uruchomiona ponownie) — to samo, potem
    znów `SIEC_KABEL`.
 
-**Nowa karta z USB** (ADR 0120, 0130, RYZYKA R66, `siec_zgoda.c`): karta USB — przewodowa, Wi-Fi albo telefon — która pojawi się po pierwszym pulpicie i po pierwszych 30 s
+**Nowa karta z USB** (ADR 0120, 0130, RYZYKA R66, `zgoda_usb.c`): karta USB — przewodowa, Wi-Fi albo telefon — która pojawi się po pierwszym pulpicie i po pierwszych 30 s
 pracy K1, zostaje wyłączona, a pulpit pyta „Podłączono nową kartę sieciową” (`OCHRONA` `USB` z bitem `K1_URZ_KARTA_SIECI`; jedno
 pytanie naraz, po pytaniach o klawiatury i myszy). „Pozwól” ją włącza, „Nie pozwalaj” zostawia wyłączoną do wyłączenia komputera,
 także po ponownym podłączeniu. K1 poznaje kartę po identyfikatorze i adresie MAC. W Ustawieniach taka karta ma napis „Bez zgody”

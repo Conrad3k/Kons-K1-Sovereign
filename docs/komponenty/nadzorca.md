@@ -60,7 +60,8 @@ Nadzorca: root z 11 z 41 capabilities, w klatce opisanej niżej (RYZYKA R23). Po
 
 **Pierwszeństwo procesora** (ADR 0099; `PIERWSI` w `profile.c`): `wejscie`, `ekran`, `gui`, `dzwiek`, `filmy` i `posrednik`
 mają nice −10 i odcinek 1 ms — obudzone, wchodzą na procesor od razu, nawet gdy liczy coś innego. Wątki urządzeń VMM-a mają
-nice −4, procesory strefy i wszystko inne — 0. To zwykła klasa planisty, nie czas rzeczywisty: usługa w pętli nie zabierze
+nice −4, procesory strefy i wszystko inne — 0, a procesory strefy, której nikt nie widzi ani nie słyszy — 5 (ADR 0139; VMM zmienia je sam,
+`RLIMIT_NICE` w jego klatce pozwala wrócić do 0, nie wyżej). To zwykła klasa planisty, nie czas rzeczywisty: usługa w pętli nie zabierze
 procesora na stałe. Ustawia je `k1_klatka_uruchom` przed zrzuceniem uprawnień; nieudane — usługa nie startuje.
 
 ### Klatka nadzorcy
@@ -83,7 +84,7 @@ programem przy każdej budowie. Proces `ladowacz` (`ladowacz.md`, ADR 0134) i pr
 |---|---|---|---|---|---|---|
 | `ladowacz` (poza `K1_SYSTEM`, startowany przed klatką nadzorcy; `ladowacz.md`) | 116 | kanał `K1_KIER_*_LADOWACZA`; przy starcie deskryptor `dm-N` obrazu `sterowniki.img`, potem `memfd` z `modalias` | `openat` (tylko `O_RDONLY`), `finit_module` (`flags == 0`) | 128 MiB | 16 | 0 |
 | `skarbiec` | 103 | sterowanie, partycja K1-DANE; kanały klientów w komunikatach | `pread64`, `pwrite64`, `fdatasync`, `getrandom`, `memfd_create`, `sysinfo` | 320 MiB | 8 + 2 × klienci | 24 MiB |
-| `ekran` | 101 | sterowanie, karta (DRM master), skarbiec | `memfd_create`, 23 numery `ioctl` karty | 176 MiB | 80 + bufory okien stref | 2 MiB |
+| `ekran` | 101 | sterowanie, karta (DRM master), skarbiec | `memfd_create`, 23 numery `ioctl` karty | 256 MiB | 80 + bufory okien stref | 2 MiB |
 | `wejscie` | 100 | ekran, urządzenia `event*` | `ioctl` typu `'E'` | 8 MiB | 48 | 0 |
 | `gui` | 102 | ekran, prośby do nadzorcy, bateria, skarbiec | `memfd_create`, `ftruncate` | 128 MiB | 32 | 72 MiB |
 | `logowanie` (zamiast gui, gdy jest hasło) | 104 | jak gui, ale prośby tylko `WYLACZ` | jw. | 96 MiB | 32 | 72 MiB |
@@ -206,6 +207,9 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
   wchodzi wcale.
 - `OCHRONA` a = `K1_OCHR_USB` do gui: b — rodzaje czekających, c — ile (0: okienko znika), d — numer pytania. Odpowiedź
   `K1_OCHR_USB_ZGODA` ze starszym numerem jest pomijana. „Nie pozwalaj” działa do wyłączenia, także po ponownym podłączeniu.
+- **Karta sieciowa i dźwiękowa z USB** (`zgoda_usb.c`, ADR 0120, 0138) czekają tak samo, każda w swoim okienku (`K1_URZ_KARTA_SIECI`,
+  `K1_URZ_DZWIEK`): karta sieciowa nie dostaje adresu, dźwiękowa — nie trafia do usługi dźwięku. Przyciski słuchawek (głośność,
+  odtwarzanie) należą do pytania o dźwięk — drugiego okienka nie ma.
 - `SESJA` b = `zacheta_hasla()`: magazyn trwały bez hasła — gui pokazuje „Ustaw hasło” przy pierwszym starcie.
 
 ## Pliki, pendrive, dekodery
@@ -314,8 +318,8 @@ na co czeka przy starcie” w `docs/ARCHITEKTURA.md`.
 - Strefa dostaje język i motyw przy starcie (`strefy.c`); zmiana języka każe Sklepowi sprawdzić katalog tego języka (`sklep.md`).
 - `powitanie.c`: `POWITANIE` do gui jako pierwszy komunikat — nośnik startu (`K1_POWIT_*`) i czy dane na nim zostają. W obrazie
   testowym zawsze „dysk”, chyba że jest dysk-znak `k1-test-powitanie` (wtedy „pendrive”) albo `k1-test-plyta` (wtedy prawdziwy
-  nośnik). Płytę (ISO w maszynie wirtualnej) nadzorca poznaje po tym, że system działa, a jego nośnika nigdzie nie ma: jądro K1 nie
-  ma sterownika napędów CD. `URUCHOM` Instalatora z b = 1 — okno w miejscu karty.
+  nośnik). Płytę (ISO) poznaje `plyta.c` po bloku „K1P1” i składa z jej części partycję K1-EFI (ADR 0136); gdy nośnika, z którego działa
+  system, nigdzie nie widać, też mówi „płyta”, a okna piszą, czego wtedy brakuje. `URUCHOM` Instalatora z b = 1 — okno w miejscu karty.
 - **Pierwszy start pendrive'a na komputerze z K1** (ADR 0106): gdy partycja danych pendrive'a jest jeszcze pusta, a na dysku jest
   jedna K1-DANE, skarbiec dostaje tę z pendrive'a, a `POWITANIE` ma c = 1. `POWITANIE_DYSK` od pulpitu zamyka sesję i otwiera ją
   z partycją na dysku.
@@ -423,38 +427,16 @@ wyłączone, profil laptopa quiet, strefy najwyżej 60 klatek/s”. Czego komput
 - **Do Ustawień** co 2 s, tylko zmiany: `ENERGIA_STAN`, `ZASOBY_KARTY`, `ZASOBY_KARTA_STAN`; od nich `ENERGIA_USTAW`
   i `SIEC_SZUKAJ` (`ustawienia.md`). Do Zasobów `ZASOBY_KARTA_STAN` co sekundę.
 
-## Rozdzielacz — pamięć komputera dla K1 i stref (ADR 0044 T6)
-Raz na sekundę, gdy działa strefa, którą rządzi rozdzielacz (każda uruchomiona przez gui; z programu testowego tylko
-w trybie 10), `strefy_balon.c` liczy, ile K1 ma wolnej pamięci (wolna + pamięć podręczna plików, którą jądro może
-zrzucić; tmpfs i pamięć stref — zajęta; to samo co Zasoby: `pamiec_uzyta`), i daje to czystej funkcji
-`pamiec_rozdziel` (`pamiec_stref.c`, test na hoście `test_pamiec_stref`) razem z tym, co każda strefa powiedziała
-o sobie (`STREFA_PAMIEC` — podpowiedź, nie prawda; twarda granica to `memory.max` klatki VMM). Progi w jednej tabeli
-(`PROGI`): **rezerwa K1** (768 MiB do 6 GiB pamięci, 1 GiB od 6 GiB — tabela `REZERWA`), zapas wolnej pamięci gościa
-(256 MiB, najwyżej ćwierć jego granicy — na nagły skok), krok balonu (256 MiB na sekundę), histereza (128 MiB).
-- K1 poniżej rezerwy → balony rosną: najpierw sesje w tle (ta, która może oddać najwięcej, pierwsza), sesja z fokusem
-  na końcu i nigdy poniżej swojej pamięci na start (D3: „do jej minimum”); żadna nigdy w zapas gościa. Balon daje K1
-  tylko pamięć, którą gość trzyma, a której nie potrzebuje (jego pamięć podręczna) — wolne strony gość oddał już sam
-  (zgłaszanie), więc cel balonu to „gość tak duży, ile K1 ma go trzymać”: granica − (pamięć w K1 − to, co ma wrócić).
-  To, o co już poproszono, a gość jeszcze nie oddał, się liczy; gość zawsze zostaje z co najmniej dwoma zapasami (sufit
-  celu — statystyki gościa przychodzą co kilka sekund, VMM odejmuje od nich to, co balon wziął od tamtej pory). K1 ma rezerwę i 128 MiB więcej → balony maleją (najpierw
-  sesja z fokusem).
-- Żaden balon nie może wziąć więcej, a K1 dalej poniżej rezerwy (2 s z rzędu) → gui dostaje przydział każdej sesji
-  (`STREFA_PRZYDZIAL`) i `MALO_PAMIECI`: okienko „Mało pamięci” (D3 (2); najwyżej raz na 2 min), log „mało pamięci: K1 ma
-  N MiB (rezerwa R), balony nie mogą wziąć więcej — okienko”.
-- Do tego K1 ma mniej niż ćwierć rezerwy (3 s z rzędu) → nadzorca zamyka sesję w tle z największą pamięcią (SIGKILL VMM;
-  D3 (3), nigdy sesji z fokusem) i gui mówi „<tytuł> zamknęła się — Komputerowi zabrakło pamięci…” (`STREFA_STAN`
-  `_PAMIEC_K1`); log „brak pamięci: K1 ma N MiB — zamykam strefę S (w tle, M MiB)”.
-- Fokus: gui wysyła `STREFA_FOKUS`, gdy zmienia się aktywne okno (log „fokus: strefa N” / „żadna strefa”).
-- `oom_score_adj` VMM: 800 w tle (wpisuje je sobie sam proces przy starcie, `.oom` w `profile.c`), 500 z fokusem (usługi K1: 0) — gdy cały komputer naprawdę nie ma pamięci, jądro
-  wybiera VMM, nie usługę K1.
-- Start sesji (`jest_pamiec`, S5): wolna pamięć K1 + to, co balony działających sesji mogą jeszcze oddać ≥ pamięć na
-  start + 64 MiB.
-- Zasoby dostają co sekundę przydział każdej działającej strefy (`STREFA_PRZYDZIAL`) i nazwy sesji (`STREFA_NAZWA`).
-- `STREFA_PAMIEC` częściej niż co 0,5 s — nadmiar odrzucony (raz w logu), ostatnie liczby zostają. Na końcu strefy
-  log „pamięć na końcu — w K1 …, wolne w gościu … (−1: statystyki nie doszły), balon …, oddane …”; przy okienku „Mało
-  pamięci” liczby każdej strefy (w K1, wolne, cel).
-- W logu jedna linia na sekundę najwyżej, gdy cel się zmienił: „rozdzielacz: K1 ma N MiB (rezerwa R); cel balonu:
-  strefa S M MiB, …” — same liczby.
+## Rozdzielacz — pamięć komputera dla K1 i stref (ADR 0044, 0137, 0139)
+Cały opis — z czego składa się pamięć, plan, klasy ważności, otwieranie kilku aplikacji, brak pamięci, log: **`pamiec.md`**. W nadzorcy:
+- `strefy_balon.c` — liczby od VMM-ów (`STREFA_PAMIEC`, `STREFA_WAZNOSC`; podpowiedź, nie prawda), wolna pamięć K1 (`pamiec_uzyta` — wolna i
+  pamięć podręczna plików, którą jądro może zrzucić; tmpfs i pamięć stref to zajęta), cele balonów (`STREFA_BALON`), okienko „Mało pamięci”
+  (`STREFA_PRZYDZIAL` i `MALO_PAMIECI` do gui), prośba o zamknięcie i koniec sesji, `oom_score_adj` VMM-ów, liczby dla Zasobów;
+- `pamiec_stref.c` — czysty podział (testy na hoście);
+- `nacisk_start()` w `main.c` — wyzwalacz PSI w `memory.pressure` korzenia cgroup, zakładany przed klatką nadzorcy;
+- start sesji (`jest_pamiec`, S5): `strefy_na_nowa` — to, co K1 ma, i to, co inne sesje mogą oddać, bez tego, co obiecano już otwierającym
+  się — ma być ≥ pamięć na start + 64 MiB.
+Rozdzielacz rządzi strefami uruchomionymi przez gui; strefą z programu testowego tylko w trybie 10.
 
 ## Kanał testowy (tylko obraz testowy)
 Program testowy dostaje fd 3 (`K1_KIER_DO_NADZORCY` / `OD_NADZORCY`, nadawca sprawdzany). W obrazie produkcyjnym go nie ma.

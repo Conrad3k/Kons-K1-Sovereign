@@ -4,6 +4,8 @@
 
 #include "k1_karty.h"
 
+#include <sys/sysmacros.h>
+
 int karta_ekranu_nr = -1; /* N of drm/cardN given to ekran (fast graphics prefers it: karta.c, ADR 0080), -1 none */
 static unsigned long long bez_monitora; /* 0.22.6: cards on which ekran found no monitor (bit = N of drm/cardN) */
 
@@ -365,6 +367,26 @@ int kopia_testowa(void)
     if (wynik < 0)
         wynik = k1_czytaj_plik(AT_FDCWD, SYS "/class/tty/console/active", b, sizeof b) > 0 && strstr(b, "ttyS") != NULL;
     return wynik;
+}
+
+/* 1: K1 as it is released — one file, k1.efi, with the core inside (not the kernel of the tests with the core on a disk): the
+ * built-in core lies on a loop device under its dm-verity. The command line says it too, but /proc shows only processes here. */
+int rdzen_wbudowany(void)
+{
+    char p[96];
+    struct stat st;
+    struct dirent *e;
+    DIR *d;
+    int jest = 0;
+    if (stat("/rdzen", &st) != 0)
+        return 0;
+    snprintf(p, sizeof p, SYS "/dev/block/%u:%u/slaves", major(st.st_dev), minor(st.st_dev));
+    d = opendir(p);
+    while (d != NULL && (e = readdir(d)) != NULL)
+        jest |= strncmp(e->d_name, "loop", 4) == 0;
+    if (d != NULL)
+        closedir(d);
+    return jest;
 }
 
 /* ---- kernel device events (0.6.0, ADR 0019) ---- */

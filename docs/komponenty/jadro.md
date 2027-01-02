@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE (0.1) — start w QEMU, testy `scripts/test-m1.sh` |
-| **Wersja** | 7.3.5 — najnowsza linia stabilna, nie długoterminowa (`jadro/wersja.env`; od 0.10.5 krok 7, D14, T20 — wcześniej 6.18 LTS), decyzje: ADR 0003 |
+| **Wersja** | najnowsza linia stabilna, nie długoterminowa; numer w `jadro/wersja.env` podnosi robot (ADR 0047), decyzje: ADR 0003 |
 | **Pliki** | `jadro/k1.config` (fragment Kconfig), `jadro/cmdline` (testy), `jadro/cmdline-wydanie` (`k1.efi`, 0.13.0), `jadro/klucze/`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-sterowniki.sh`, `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py` (moduły i `sterowniki.img`, ADR 0134); zamknięte jądro: `jadro/k1-zamkniete.config`, `scripts/zbuduj-k1efi.sh`, klucz Secure Boot: `narzedzia/klucz_sb.py` (ADR 0022) |
 
 ## Cel
@@ -41,7 +41,7 @@ przejmuje obraz BIOS-u) — lista „co sprawdzić”.
 
 ## Zabezpieczenia i odstępstwa od KSPP
 Lista KSPP: `scripts/sprawdz-kspp.sh` (dane z kernel-hardening-checker v0.6.17.1). Wynik dla
-7.3.5 (0.10.5 krok 7 — ten sam co dla 6.18.60 poza jedną nową nazwą, niżej) i powód każdej różnicy:
+linii 7.3 i powód każdej różnicy:
 
 | Opcja wg KSPP | Dlaczego u nas inaczej |
 |---|---|
@@ -83,15 +83,16 @@ Wymuszone przez architekturę mimo naszego wyboru: `PERF_EVENTS` (x86 `select PE
 - Sterowniki: PCI, ACPI (wyłączanie zasilania), virtio-blk, 8250 (port szeregowy), IOMMU, EFI stub;
   od 0.2: DRM + `bochs` (karta QEMU stdvga, tylko KMS — bez fbdev/fbcon), evdev, i8042 + atkbd + psmouse
   (bez mousedev; od 0.10.0 krok 4 z protokołami touchpadów Synaptics — X230 — Elantech i ALPS: dopiero w nich jądro
-  podaje palce, więc działa przewijanie dwoma palcami i stuknięcia, `src/wejscie/touchpad.c`; bez wersji przez SMBus; od
+  podaje palce, więc działa przewijanie dwoma palcami i stuknięcia, `src/wejscie/touchpad.c`; wersje przez SMBus — niżej, „Gładziki I2C”; od
   0.13.5 krok 3 gładziki Apple: `MOUSE_BCM5974` — wbudowany w starsze MacBooki (ok. 2008–2015, na USB w środku) i
   `HID_MAGICMOUSE` — Magic Trackpad na kablu; oba podają palce jak touchpad; bez `hid-apple` i bez gładzików SPI; od
   0.14.8 krok 4 gładziki na I2C — niżej, „Gładziki I2C”); od 0.4: `simpledrm` (obraz z firmware), loop, CMOS RTC (od 0.9.0
   krok 8 z `/dev/rtc0` — tylko nadzorca zapisuje tam czas z internetu);
-  od 0.5.0: `vmwgfx` (VirtualBox VMSVGA, VMware) z `HYPERVISOR_GUEST` — bez PARAVIRT, KVM_GUEST, Xen
+  od 0.5.0: `vmwgfx` (VirtualBox VMSVGA, VMware) z `HYPERVISOR_GUEST` — bez KVM_GUEST i Xen; `PARAVIRT` tylko dlatego, że wybiera go Hyper-V
   (ADR 0012); od 0.5.2 (ADR 0013): dyski SATA (AHCI) i NVMe, dyski SCSI (`sd`: SATA i pamięci USB),
   tablice partycji tylko GPT, USB (xHCI, EHCI, OHCI), HID generic (klawiatury, myszy USB), mass
-  storage — bez napędów CD, `sg`/bsg, `hidraw`/`hiddev`, UAS i sterowników producentów.
+  storage, napęd CD/DVD (`BLK_DEV_SR`) i `DM_ZERO` — tylko do startu i instalacji z płyty (ADR 0136) — bez `sg`/bsg,
+  `hidraw`/`hiddev`, UAS i sterowników producentów.
   Od 0.5.3 (ADR 0014): ACPI Embedded Controller, bateria i zasilacz (`power_supply`).
   Od 0.5.4: `MTRR` + `X86_PAT` — bez nich `ioremap_wc` (pamięć obrazu simpledrm) daje mapowanie bez
   buforowania zapisu i pulpit na X230 się zacinał. Skutek uboczny: `/proc/mtrr` (tylko root; usługi
@@ -327,7 +328,12 @@ wybierają `GPIOLIB`):
 | Intel Bay Trail, Cherry Trail (Atom) | `PINCTRL_BAYTRAIL`, `PINCTRL_CHERRYVIEW` |
 
 W Haswellu, Broadwellu i Atomach kontroler I2C jest urządzeniem ACPI (`X86_INTEL_LPSS`), a w Atomach dzieli go z procesorem
-układ zasilania (`I2C_DESIGNWARE_BAYTRAIL`). Bez: `I2C_CHARDEV` i `HIDRAW` (żaden proces nie mówi do I2C ani HID wprost), gładzików SPI.
+układ zasilania (`I2C_DESIGNWARE_BAYTRAIL`). Ten łańcuch (kontroler, GPIO, `I2C_HID`, `HID_MULTITOUCH`) jest **w jądrze**, nie w modułach
+(ADR 0138): gładzik działa od ekranu hasła, także w trybie ratunkowym, gdzie modułów nie ma.
+
+Gładziki poza HID przez I2C są w modułach: `MOUSE_ELAN_I2C` (Elan na I2C i SMBus — wiele modeli ASUS, Acer, Lenovo), `RMI4_SMB` z `I2C_I801`
+(Synaptics przez SMBus — ThinkPady i HP; `MOUSE_PS2_SYNAPTICS_SMBUS`, `MOUSE_PS2_ELANTECH_SMBUS` oddają im gładzik z PS/2), `HID_RMI`, `HID_ALPS`,
+`HID_ELAN`, `HID_LENOVO`. Bez: `I2C_CHARDEV` i `HIDRAW` (żaden proces nie mówi do I2C ani HID wprost), gładzików SPI.
 
 ### Sterowniki laptopów i starszego sprzętu (ADR 0129)
 Każdy rejestruje się tylko na swoim sprzęcie (ACPI, WMI albo DMI), a powód stoi przy opcji w `jadro/k1.config`.
@@ -362,8 +368,9 @@ MT7922 — Zephyrus — i MT7902) i MT7925E (od 0.14.8 krok 4). Starsze karty (A
 (BCM4313, 43224, 43225), Realtek `RTL8188EE`, `RTL8192CE`, `RTL8192EE`, `RTL8723AE`; ADR 0130: `ATH5K`, `RTL8192SE`, `RTL8192DE`,
 MediaTek `MT76x0E`, `MT76x2E`, `MT7615E`, Realtek 8821AE–8814AE w rtw88. **Karty na USB** (ADR 0130; za zgodą): Atheros `ATH9K_HTC`, Ralink
 `RT2800USB`, MediaTek `MT7601U`, `MT76x0U`, `MT76x2U`, `MT7921U`, `MT7925U`, Realtek `RTL8XXXU` i rtw88 (8821AU, 8812AU, 8814AU, 8821CU, 8822BU, 8822CU,
-8723DU), rtw89 (8851BU, 8852AU, 8852BU, 8852CU, 8922AU). Bez ath11k / ath12k (MHI, QRTR, QMI — ADR 0078, „Później”)
-i brcmfmac; `MAC80211_HWSIM` do testów
+8723DU), rtw89 (8851BU, 8852AU, 8852BU, 8852CU, 8922AU). ADR 0138: Qualcomm Wi-Fi 6/6E `ATH11K_PCI` (QCA6390, WCN6855, QCA2066) i Wi-Fi 7 `ATH12K`
+(WCN7850, QCC2072) — same wybierają MHI, QRTR i QMI; Broadcom `BRCMFMAC` (PCIe i USB — MacBooki, Delle), Marvell `MWIFIEX` (PCIe i USB — Surface).
+`MAC80211_HWSIM` do testów
 — tylko jako moduł w jądrze testów i obrazie `sterowniki-test.img` (włączany w `test-wifi.sh` znacznikiem dysku `k1-test-wifi`);
 `k1.efi` i `sterowniki.img` go nie mają (`jadro/k1-zamkniete.config`). **Pliki od producentów** kart (`jadro/oprogramowanie-kart.txt`,
 z linux-firmware 20261019) i **baza przepisów radiowych** (`regulatory.db` z wireless-regdb 2026.09.03) leżą w obrazie
@@ -382,7 +389,7 @@ Point, kodek Realtek albo Conexant — do potwierdzenia; QEMU: `ich9-intel-hda` 
 (rodzina ALC2xx), `SND_HDA_CODEC_CONEXANT`. `SND_HDA_I915` wybiera sam i915 (wiązanie z kartą graficzną; na Skylake
 i nowszych zasila łącze kodeka HDMI — analogowy działa i bez niego). Kodeki Realteka i Conexanta wybierają klasę LED
 (dioda wyciszenia), więc `INPUT_LEDS` wprost wyłączone. Wprost wyłączone opcje „default y” (żeby robot nie miał pytań —
-`scripts/porownaj-jadro.sh`: 0): OSS, timery ALSA, `/proc/asound`, stare ioctl, karty z `sound/drivers`, USB, FireWire,
+`scripts/porownaj-jadro.sh`: 0): OSS, timery ALSA, `/proc/asound`, stare ioctl, karty z `sound/drivers`, FireWire,
 `sound/x86`, ASoC (SOF/AVS/SST), sekwencer, hwdep, „beep”, łatki kodeka, pozostałe rodziny Realteka (`ALC260`, `ALC262`, `ALC268`, `ALC680`, `ALC861`). Kodek analogowy od
 0.18.1 zasypia 1 s po zamknięciu ostatniego węzła PCM (`SND_HDA_POWER_SAVE_DEFAULT=1`; `PM` jest od 0.14.8 krok 3) — węzły
 zamyka usługa dźwięku po 5 s ciszy i przy zmianie w gnieździe, a jądro po obudzeniu ustawia kodek od nowa (Zephyrus G14
@@ -398,14 +405,30 @@ procesora, którą zasila i915, i tylko ten sterownik prosi o prąd na czas rozm
 usypianiu nie odpowiadał, kontroler przechodził w tryb awaryjny i czytał z kodeka analogowego same jedynki — K1 widział
 słuchawki w pustym gnieździe, więc głośniki milczały (IdeaPad 110). Kodeki HDMI NVIDII, Tegry i „simple” — wprost wyłączone. Laptopy AMD:
 kontroler HD Audio AMD zna `SND_HDA_INTEL`, kodeki Realtek ALC2xx z laptopów ASUS (Zephyrus G14 2022: ALC289) — rodzina
-`ALC269`; wzmacniacze Cirrus CS35L41 — „Później”. Od 0.20.17 (#15) **mikrofon cyfrowy przez ACP AMD** (Ryzen 6000,
+`ALC269`; **wzmacniacze głośników** obok kodeka — niżej. Od 0.20.17 (#15) **mikrofon cyfrowy przez ACP AMD** (Ryzen 6000,
 Zephyrus G14 2022: PCI 1022:15e2): `SND_SOC`, `SND_SOC_AMD_ACP6x` i `SND_SOC_AMD_YC_MACH` (wybierają `SND_SOC_DMIC`,
 `SND_SOC_ACPI`, `SND_AMD_ACP_CONFIG`) — osobna karta „acp6x” z samym węzłem nagrywania (S32_LE, 48 kHz, 2 kanały);
 karta rejestruje się tylko, gdy ACPI albo tabela DMI sterownika mówi, że mikrofon jest. Inne części ASoC (SOF, AVS, SST,
 pozostałe ACP) zostają wyłączone. To samo dla mikrofonów Ryzenów 4000–5000 (`SND_SOC_AMD_RENOIR`) i 7040–8040 (`SND_SOC_AMD_PS`; ADR 0129).
 **Kodeki innych producentów** (ADR 0129), bo laptop z kodekiem bez sterownika gra najwyżej przez część ogólną, bez poprawek dla modelu: Realtek
 `ALC662` i `ALC882`, `SIGMATEL` (IDT — starsze HP i Delle), `CIRRUS` z `CS420X`, `CS421X` i `CS8409` (MacBooki, Delle), `SENARYTECH`, `VIA`, `CMEDIA`.
+**Wzmacniacze głośników** (ADR 0138): w wielu laptopach od ok. 2021 r. (ASUS, Lenovo Legion, HP) kodek daje tylko sygnał, a głośniki napędza osobny układ na
+I2C albo SPI — bez sterownika milczą. `SND_HDA_SCODEC_CS35L41_*`, `CS35L56_*`, `TAS2781_*` z `SPI_AMD`, `SPI_PXA2XX` i `SERIAL_MULTI_INSTANTIATE` (ACPI opisuje
+kilka układów jednym urządzeniem); program układu i ustawienia dla modelu — `jadro/pliki-wzmacniaczy.txt`.
+**Karty dźwiękowe USB** (ADR 0138): `SND_USB_AUDIO` (słuchawki, przejściówki USB-C, stacje dokujące); działają za zgodą (`dzwiek.md`, RYZYKA R152).
 Węzły `/dev/snd` otwiera tylko nadzorca i daje tylko usłudze dźwięku (`docs/komponenty/dzwiek.md`).
+
+### Karty z samym obrazem i maszyny wirtualne (0.33.6, ADR 0138)
+`DRM_XE` (Intel od Lunar Lake, Arc Battlemage), `DRM_RADEON` (Radeony sprzed GCN), `DRM_NOUVEAU` (NVIDIA do RTX 30; bez plików producenta) dają pulpit
+w rozdzielczości ekranu, drugie ekrany i jasność, ale bez szybkiej grafiki w strefach. Ładowacz daje je tylko karcie, z której komputer pokazał ekran startowy
+(`boot_vga`; `VGA_ARB` — jądro porównuje adres obrazu z UEFI z pamięcią kart): druga karta w laptopie zostaje bez sterownika i z odciętym prądem, zamiast grzać się na darmo (`ladowacz.md`). `HWMON` wybiera
+radeon; czujników nikt nie czyta. Maszyny wirtualne: Hyper-V (`HYPERV_STORAGE`, `HYPERV_KEYBOARD`, `HID_HYPERV_MOUSE` w jądrze, bo generacja 2 nie ma
+innego dysku i klawiatury; `HYPERV_NET`, `DRM_HYPERV` jako moduły; `HYPERV` wybiera `PARAVIRT` — na prawdziwym sprzęcie jądro przy starcie podmienia te
+miejsca na zwykłe instrukcje), dyski PVSCSI i LSI Logic (`VMWARE_PVSCSI`, `FUSION_SPI`).
+
+### Nacisk na pamięć (0.33.6, ADR 0137)
+`PSI` w jądrze K1 i w jądrze strefy: ile czasu programy czekają na pamięć. Nadzorca ustawia w pliku `memory.pressure` korzenia cgroup próg, który go budzi (100 ms
+w ciągu 1 s; takie okno wolno założyć tylko procesowi z `CAP_SYS_RESOURCE`, więc robi to przed swoją klatką); jądro strefy podaje swój nacisk VMM-owi (`pamiec.md`). Poza nimi nikt tych liczb nie czyta.
 
 DMI (0.14.8 krok 1, ADR 0072): `DMI` i `DMIID` — model komputera z firmware w `/sys/class/dmi/id` (producent, model, płyta,
 BIOS; numery seryjne i UUID czyta tylko root, raport ich nie bierze) dla działu „Sprzęt” w raporcie i poprawki jądra dla

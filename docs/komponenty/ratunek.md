@@ -34,7 +34,8 @@ nadzorcy: memfd z raportem (fd 4) i cały pendrive (fd 5, `O_EXCL`).
 
 ## Wejścia i wyjścia
 - grubenv K1-EFI: GRUB pisze `k1_start`, `k1_nowy`, `k1_proba`, `k1_licznik`, `k1_tryb`; nadzorca: `k1_licznik` na pusty
-  (pierwszy obraz, „Uruchom K1 normalnie”), `k1_nowy` na drugie miejsce („Uruchom poprzednią wersję”).
+  (pierwszy obraz, „Uruchom K1 normalnie”), `k1_nowy` na drugie miejsce („Uruchom poprzednią wersję”; gdy w obu
+  miejscach jest ta sama wersja — „Uruchom zapasową kopię”, ADR 0135).
 - Ekran ratunkowy: fd 4 prośby (`OCHRONA`, `WYLACZ`), fd 5 stan (`OCHRONA` a = `RATUNEK`: ta wersja, wersja drugiego
   miejsca, `K1_RAP_*` i numer pliku albo błąd). Log: „ekran ratunkowy: <przycisk> x,y; …” (położenia dla testów),
   „ekran ratunkowy: zapisz raport”, „… raport zapisany”.

@@ -9,8 +9,13 @@
  *  - "Ustaw hasło" (step 5, D7: A): the first start on a lasting vault without a password (SESJA b, the arrangement read as
  *    the first start) — "Ustaw hasło" opens the security screen on the password's form (0.13.0 step 6; step 5:
  *    Ustawienia → Hasło), "Później" closes it; once: the arrangement is written at once.
+ *  - "To urządzenie nie zagra w K1", "Ten mikrofon nie nagra w K1" (DZWIEK_USB): a sound card from USB, just plugged in, does not
+ *    take the sound of K1 — it stays where it was. Says it only.
  * From nadzorca on fd 5. Drawn on the panel of the right-click menu (kontekst.c), like "Mało pamięci". */
+#include <string.h>
+
 #include "gui.h"
+#include "k1_dzwiek.h"
 #include "k1_jezyk.h"
 #include "k1_log.h"
 #include "k1_teraz.h"
@@ -23,7 +28,8 @@
 #define PRZ_Y (WYS - 48)
 _Static_assert(SZER <= KONT_SZER && WYS <= KONT_WYS, "okienko w panelu");
 
-enum { O_STARSZA, O_COFNIETE, O_USB_KLAWIATURA, O_USB_MYSZ, O_USB_INNE, O_USB_SIEC, O_HASLO, O_N };
+enum { O_STARSZA, O_COFNIETE, O_USB_KLAWIATURA, O_USB_MYSZ, O_USB_INNE, O_USB_SIEC, O_USB_DZWIEK, O_NIE_GRA, O_NIE_NAGRA, O_HASLO,
+       O_N };
 enum { A_NIC, A_AKTUALIZACJE, A_MOJE_DANE, A_POZWOL, A_NIE_POZWALAJ, A_USTAW_HASLO };
 
 /* linie: the text (up to two lines), male: under it, smaller; przyciski/akcje: [0] the main one at the right, [1] the other */
@@ -55,6 +61,18 @@ static const struct {
       { TS("Urządzenie z gniazda USB podaje się za kartę sieciową."), TS("Bez Twojej zgody K1 jej nie włączy.") },
       { TS("Nie podłączasz teraz karty ani stacji dokującej? Nie"), TS("pozwalaj: mogłaby podsłuchiwać Twoje połączenia.") },
       { TS("Pozwól"), TS("Nie pozwalaj") }, "nowa karta sieciowa", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
+    { TS("Podłączono słuchawki albo mikrofon"),
+      { TS("Urządzenie z gniazda USB podaje się za kartę dźwiękową."), TS("Bez Twojej zgody K1 nie odda mu dźwięku ani mikrofonu.") },
+      { TS("Nie podłączasz teraz słuchawek, mikrofonu ani głośników?"), TS("Nie pozwalaj: takie urządzenie mogłoby podsłuchiwać.") },
+      { TS("Pozwól"), TS("Nie pozwalaj") }, "nowa karta dźwiękowa", { A_POZWOL, A_NIE_POZWALAJ } }, /* k1: napis do logu */
+    { TS("To urządzenie nie zagra w K1"),
+      { TS("K1 gra w 48 kHz, stereo. To urządzenie USB nie przyjmuje"), TS("takiego dźwięku.") },
+      { TS("Dźwięk zostaje tam, gdzie był."), NULL },
+      { TS("Rozumiem"), NULL }, "nie zagra", { A_NIC, A_NIC } }, /* k1: napis do logu */
+    { TS("Ten mikrofon nie nagra w K1"),
+      { TS("K1 nagrywa w 48 kHz. Ten mikrofon USB tego nie potrafi."), NULL },
+      { TS("K1 słucha tego mikrofonu, co przedtem."), NULL },
+      { TS("Rozumiem"), NULL }, "nie nagra", { A_NIC, A_NIC } }, /* k1: napis do logu */
     { TS("Ustaw hasło"),
       { TS("Twoje pliki nie mają hasła. Bez niego każdy, kto weźmie"), TS("ten komputer albo pendrive, przeczyta Twoje pliki.") },
       { TS("Hasło ustawisz też później: Ctrl+Alt+Del, potem „Hasło”."), NULL },
@@ -67,11 +85,12 @@ static double pokazano;     /* when the window came: a click in its first moment
 #define ZWLOKA_S 0.4
 static int32_t usb_pytanie; /* the number of the question on screen (OCHRONA USB d) */
 
-/* [0] the main one at the right, [1] the other. */
-static void przyciski(struct k1_przycisk p[2])
+/* [0] the main one at the right, [1] the other (a window that only says something has none); how many. */
+static int przyciski(struct k1_przycisk p[2])
 {
-    int i;
-    for (i = 0; i < 2; i++) {
+    int i, n = OKNA[rodzaj].przyciski[1] != NULL ? 2 : 1;
+    memset(p, 0, 2 * sizeof *p);
+    for (i = 0; i < n; i++) {
         p[i].etykieta = k1_t(OKNA[rodzaj].przyciski[i]);
         p[i].w = k1_tekst_szer(K1_CZ_TEKST_MOCNA, p[i].etykieta) + 40;
         p[i].h = 36;
@@ -80,12 +99,13 @@ static void przyciski(struct k1_przycisk p[2])
     }
     p[0].x = SZER - PAD - p[0].w;
     p[1].x = p[0].x - 12 - p[1].w;
+    return n;
 }
 
 static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32_t y)
 {
     struct k1_przycisk p[2];
-    int i, ly = 74;
+    int i, n, ly = 74;
     k1_cien(o, (float)x, (float)y, SZER, WYS, 16, 4, 16, 60);
     k1_zaokraglony(o, (float)x, (float)y, SZER, WYS, 16, k1_kolor(m->tlo, m->panel_alfa));
     k1_obrys(o, (float)x, (float)y, SZER, WYS, 16, 1.0f, k1_kolor(m->tekst, 22));
@@ -96,8 +116,8 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
     for (i = 0, ly += 10; i < 2 && OKNA[rodzaj].male[i] != NULL; i++, ly += 18)
         k1_tekst(o, K1_CZ_MALA, x + PAD, y + ly, k1_t(OKNA[rodzaj].male[i]), k1_kolor(m->tekst2, 255), SZER - 2 * PAD);
     k1_prostokat(o, x + 16, y + PRZ_Y - 12, SZER - 32, 1, k1_kolor(m->tekst, 22));
-    przyciski(p);
-    for (i = 0; i < 2; i++) {
+    n = przyciski(p);
+    for (i = 0; i < n; i++) {
         p[i].x += x;
         p[i].y += y;
         k1_przycisk(o, m, &p[i], K1_CZ_TEKST_MOCNA, hover == i, 1);
@@ -108,7 +128,10 @@ static void rysuj(struct k1_obraz *o, const struct k1_motyw *m, int32_t x, int32
 static void loguj(int32_t x, int32_t y)
 {
     struct k1_przycisk p[2];
-    przyciski(p);
+    if (przyciski(p) == 1) {
+        k1_log(TAG, "okienko (%s): %s %d,%d", OKNA[rodzaj].log, p[0].etykieta, x + p[0].x + p[0].w / 2, y + p[0].y + p[0].h / 2);
+        return;
+    }
     k1_log(TAG, "okienko (%s): %s %d,%d; %s %d,%d", OKNA[rodzaj].log, p[0].etykieta, x + p[0].x + p[0].w / 2,
            y + p[0].y + p[0].h / 2, p[1].etykieta, x + p[1].x + p[1].w / 2, y + p[1].y + p[1].h / 2);
 }
@@ -137,9 +160,8 @@ static void wykonaj(int akcja)
 static void wskaznik(int r, int przycisk, int32_t x, int32_t y)
 {
     struct k1_przycisk p[2];
-    int w;
-    przyciski(p);
-    w = r == K1_WSK_WYJSCIE ? -1 : k1_przycisk_pod(p, 2, x, y);
+    int w, n = przyciski(p);
+    w = r == K1_WSK_WYJSCIE ? -1 : k1_przycisk_pod(p, n, x, y);
     if (w != hover) {
         hover = w;
         kontekst.brudna = 1;
@@ -167,7 +189,7 @@ static const struct okienko_wlasne okienko = { rysuj, loguj, wskaznik, NULL, 1 }
 
 static void pokaz(int r)
 {
-    if (powitanie_trwa() && (r < O_USB_KLAWIATURA || r > O_USB_SIEC)) { /* 0.28.0: after the welcome screen */
+    if (powitanie_trwa() && (r < O_USB_KLAWIATURA || r > O_NIE_NAGRA)) { /* 0.28.0: after the welcome screen */
         czeka |= 1 << r;
         return;
     }
@@ -182,7 +204,7 @@ static void pokaz(int r)
 /* Whether a row of the USB question is on screen. */
 static int pokazuje_usb(void)
 {
-    return kontekst_pokazuje(&okienko) && rodzaj >= O_USB_KLAWIATURA && rodzaj <= O_USB_SIEC;
+    return kontekst_pokazuje(&okienko) && rodzaj >= O_USB_KLAWIATURA && rodzaj <= O_USB_DZWIEK;
 }
 
 /* OCHRONA from nadzorca: STAN — the TPM's windows, each once per gui (nadzorca sends the state again when it changes);
@@ -200,7 +222,7 @@ void ochrona_stan(const struct k1_komunikat *m)
             return; /* the same question again (nadzorca repeats it): on screen already */
         usb_pytanie = m->d;
         pokaz(m->b & K1_URZ_KLAWIATURA ? O_USB_KLAWIATURA : m->b & K1_URZ_MYSZ ? O_USB_MYSZ :
-              m->b & K1_URZ_KARTA_SIECI ? O_USB_SIEC : O_USB_INNE);
+              m->b & K1_URZ_KARTA_SIECI ? O_USB_SIEC : m->b & K1_URZ_DZWIEK ? O_USB_DZWIEK : O_USB_INNE);
         return;
     }
     r = m->c & K1_OCHR_FL_STARSZA ? O_STARSZA : m->c & K1_OCHR_FL_COFNIETE ? O_COFNIETE : -1;
@@ -208,6 +230,13 @@ void ochrona_stan(const struct k1_komunikat *m)
         return;
     pokazane |= 1 << r;
     pokaz(r);
+}
+
+/* DZWIEK_USB from nadzorca: b = 1 — a card plugged in just now does not take the sound of K1. */
+void ochrona_dzwiek_usb(const struct k1_komunikat *m)
+{
+    if (m->b)
+        pokaz(m->a & K1_DZW_USB_NIE_GRA ? O_NIE_GRA : O_NIE_NAGRA);
 }
 
 /* SESJA b (0.13.0 step 5, D7: A): a lasting vault without a password. Shown once: on the first start (the arrangement

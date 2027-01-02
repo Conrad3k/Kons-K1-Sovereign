@@ -153,7 +153,8 @@ enum k1_komunikat_typ {
                                * 0.14.8 step 2: a=K1_INST_OBOK b=MiB c=0/1, a=K1_INST_USUN (see K1_INST_OBOK) */
     /* instalator (the writing program) → nadzorca */
     K1_KOM_INST_ETAP = 56,    /* obiekt=0, a=percent 0..100, b=K1_INST_ETAP_* */
-    K1_KOM_INST_GOTOWE = 57,  /* obiekt=0, a=result (0 or K1_INST_BLAD_* < 0), b=1 a new slot to try (A/B, 0.7.0) */
+    K1_KOM_INST_GOTOWE = 57,  /* obiekt=0, a=result (0 or K1_INST_BLAD_* < 0), b=1 a new slot to try (A/B, 0.7.0); a < 0
+                               * (0.33.6): c=K1_INST_NOSNIK_* that failed, d=its MiB, e=errno (0: none) */
     /* nadzorca → Ustawienia (0.6.0): battery history of earlier boots (k1_bat_arch.h) */
     K1_KOM_BATERIA_ARCH = 58, /* obiekt=0, a=length 8..K1_BAT_ARCH_BAJTY, b=sessions 0..K1_BAT_ARCH_SESJE; + 1 sealed memfd */
 
@@ -277,8 +278,9 @@ enum k1_komunikat_typ {
                                    * K1_DZW_WYJSCIE_* (BRAK: no card — then a=b=0), d,e=0 — ekran shows its pill */
     /* 0.12.0 step 1 (ADR 0054): sound — formats and limits: k1_dzwiek.h; obiekt=0 in every one. nadzorca → the sound
      * service (its fd 3, one way: K1_KIER_STEROWANIE) */
-    K1_KOM_DZWIEK_KARTA = 4,       /* a=K1_DZW_WEZEL_* (ODTWARZANIE, 0.13.5: NAGRYWANIE: b=the card, c=its device; KONTROLKI:
-                                    * b=the card, c=0; 0..K1_DZW_KARTA_NR_MAKS), d=e=0; + 1 fd: that node of /dev/snd */
+    K1_KOM_DZWIEK_KARTA = 4,       /* a=K1_DZW_WEZEL_* (ODTWARZANIE, 0.13.5: NAGRYWANIE: b=the card, c=its device; KONTROLKI,
+                                    * KONTROLKI_MIK: b=the card, c=0; 0..K1_DZW_KARTA_NR_MAKS), d=e=0; + 1 fd: that node of
+                                    * /dev/snd */
     K1_KOM_DZWIEK_KLIENT = 5,      /* a=the client's row 1..K1_DZW_KLIENCI_MAKS, b=its UID 0..65535, c=its zone 1..K1_STREFY_MAKS
                                     * for a client STREFA (step 3), else 0, d=1 it may hear the microphone (0.13.5 step 2:
                                     * a client STREFA whose session has the switch "Mikrofon"; else 0), e=0; + 1 fd: the
@@ -385,14 +387,16 @@ enum k1_komunikat_typ {
                                * 1 yes without a manifest (0.5.9–0.6.1), K1_INST_WERSJA|version,
                                * d=logical sector size, e=1 in use (its data partition is open now) */
     K1_KOM_INST_LISTA = 67,   /* obiekt=0, a=number of disks sent, b=the system to copy: 1 found (one K1 stick),
-                               * 0 none (not started from a K1 stick — e.g. the .iso on it), 2 two K1 sticks;
-                               * c=its version (M6a manifest; 0 = none), d=1 signed; e=1 (0.28.0) no disk, but a storage
-                               * controller in RAID mode (Intel RST, VMD) that may hide one */
+                               * 0 none, 2 two K1 sticks, 3 found on K1's disc in a drive (0.33.6, ADR 0136);
+                               * c=its version (M6a manifest; 0 = none), d=1 signed; e=K1_INST_LISTA_* bits: RAID
+                               * (0.28.0) no disk, but a storage controller in RAID mode (Intel RST, VMD) that may
+                               * hide one; BEZ_UEFI (0.33.8) this start came without UEFI — K1 on a disk starts only
+                               * through it, so nothing is installed */
     K1_KOM_INST_POSTEP = 68,  /* obiekt=0, a=percent 0..100, b=K1_INST_ETAP_* */
     K1_KOM_INST_WYNIK = 69,   /* obiekt=0, a=result (0 or K1_INST_BLAD_* < 0), b=K1_INST_* mode, c=1 new slot (A/B);
                                * b=K1_INST_RAPORT (0.13.0 step 4): c=the report's file 0..9 (as INST_GOTOWE b);
                                * d (0.14.8 step 1): after a finished install (INSTALUJ, OBOK) K1_WPIS_* the boot entry,
-                               * else 0 */
+                               * else 0; a < 0 (0.33.6): c, d, e as in INST_GOTOWE — where it failed */
     /* nadzorca → Instalator window (0.7.0, ADR 0022): A/B and Secure Boot */
     K1_KOM_INST_AB = 76,      /* obiekt=disk 1..K1_INST_DYSKI_MAKS (after its INST_DYSK), a=version it runs, b=version in the
                                * other slot (0: none), c=slot it runs (1=A, 2=B), d=K1_AB_FL_* flags, e=1 the manifest of
@@ -691,9 +695,10 @@ enum k1_komunikat_typ {
     K1_KOM_STREFA_FOKUS = 177,     /* gui → nadzorca (its fd 4): obiekt=0, a=the zone whose window has the focus
                                     * 0..K1_STREFY_MAKS (0: none), b..e=0 — a hint for the rozdzielacz, nothing more */
     K1_KOM_STREFA_PRZYDZIAL = 178, /* nadzorca → Zasoby (fd 4, once a second) and gui (fd 5, right before MALO_PAMIECI):
-                                    * obiekt=a running zone, a=what it uses (the guest's memory K1 holds), b=what it may
-                                    * get (its upper limit minus K1's target of its balloon), MiB 0..K1_STREFA_PAMIEC_MAKS;
-                                    * c=1 its window has the focus (0, 1); d=e=0 */
+                                    * obiekt=a running zone, a=what it takes of the computer (its guest, VMM, pictures and
+                                    * films), b=its share: how big its guest may be now, MiB 0..K1_STREFA_PAMIEC_MAKS; c=1 its
+                                    * window has the focus (0, 1); d=of a: its page cache, which K1 takes back when it needs
+                                    * the memory (0..a); e=0 */
     K1_KOM_MALO_PAMIECI = 179,     /* nadzorca → gui (fd 5): obiekt=0, a=MiB K1 has free 0..K1_PAMIEC_MAKS_MIB, b=bit nr-1:
                                     * zone nr is in the window (bits of zones 1..K1_STREFY_MAKS only, not 0), c..e=0 */
     /* nadzorca → siec */
@@ -933,7 +938,9 @@ enum k1_komunikat_typ {
     /* 0.28.0 (#114, ADR 0101): the welcome screen of a start from a K1 stick */
     K1_KOM_POWITANIE = 288,         /* nadzorca → gui, the first message on its fd 5, always: obiekt=0, a=K1_POWIT_* — the
                                      * medium K1 started from, b=1 its vault lasts (files and settings stay), c=1 the
-                                     * computer's disk has a K1 of its own (0.28.5, ADR 0106: its vault stays closed), d, e=0 */
+                                     * computer's disk has a K1 of its own (0.28.5, ADR 0106: a stick — that one's vault stays
+                                     * closed; 0.33.8: the disc — that one was never used), d=1 the
+                                     * disc carries the whole system: the Instalator can copy it (0.33.6, ADR 0136), e=0 */
     K1_KOM_KLAWISZE_PULPITU = 289,  /* the shell → ekran: obiekt=its desktop layer, a=1 the keys come to it while no window
                                      * has the keyboard / 0 no more (the arrows move the pointer again), b..e=0 */
     K1_KOM_INST_ZMIANA = 290,       /* (ADR 0102) nadzorca → the Instalator window: obiekt=0, a..e=0 — a disk or a stick came
@@ -1104,6 +1111,19 @@ enum k1_komunikat_typ {
     K1_KOM_LAD_ALIAS = 359,         /* nadzorca → ladowacz: obiekt=0, a=len (1..K1_LAD_PACZKA_MAKS), b..e=0; + 1 sealed memfd of NUL-separated modalias strings */
     K1_KOM_LAD_MODUL = 360,         /* nadzorca → ladowacz (test image only): obiekt=0, a=K1_LAD_TEST_*, b=radios (1..16 for HWSIM, 0 for VHCI), c..e=0 */
     K1_KOM_LAD_WYNIK = 361,         /* ladowacz → nadzorca: obiekt=0, a=0 ok / -1 err, b=newly loaded, c=failed, d=total loaded, e=0 */
+    /* ADR 0137: how much a zone matters now — on the zone's channel (VMM's fd 7) */
+    K1_KOM_STREFA_WAZNOSC = 362,    /* from the VMM, when it changes: obiekt=0, a=K1_WAZNOSC_* (a hint: it orders the zones in
+                                     * the rozdzielacz), b=ms of the last second the guest's programs waited for memory
+                                     * 0..K1_STREFA_NACISK_MAKS, c..e=0 */
+    K1_KOM_SPRZET_BRAK = 363,       /* nadzorca → Ustawienia (fd 3): the devices no driver took (ADR 0138, k1_bez_ster.h,
+                                     * k1_kom_ladowacz.c):
+                                     * obiekt=0, a=their kinds, bits K1_BRAK_* (0: none), b=how many 0..K1_BRAK_MAKS, c..e=0 */
+    /* 0.33.7: a sound card from USB that does not take the sound of K1 (48 kHz; stereo to play) */
+    K1_KOM_DZWIEK_ODMOWA = 364,     /* dzwiek → nadzorca (fd 3), right after the node came: obiekt=0, a=K1_DZW_WEZEL_ODTWARZANIE
+                                     * / NAGRYWANIE, b..e=0 — nadzorca starts the service again without that node */
+    K1_KOM_DZWIEK_USB = 365,        /* nadzorca → gui (fd 5), Ustawienia (fd 3): obiekt=0, a=K1_DZW_USB_* what the cards in
+                                     * the computer now do not do (0: nothing like that), b=1 one was plugged in just now
+                                     * (gui says it in a window; then a != 0), c..e=0 */
 };
 #define K1_HTTPS_CZAS_MIN 1577836800u /* 2020-01-01 */
 #define K1_HTTPS_CZAS_MAKS 4102444800u /* 2100-01-01 */
@@ -1112,8 +1132,9 @@ enum { K1_SZCZYP_START = 1, K1_SZCZYP_ZMIANA = 2, K1_SZCZYP_KONIEC = 3 }; /* as 
 #define K1_SZCZYP_MIN 50
 #define K1_SZCZYP_MAKS 20000
 enum { K1_GEST_GORA = 1, K1_GEST_DOL = 2, K1_GEST_LEWO = 3, K1_GEST_PRAWO = 4 };
-/* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there */
-enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_BITY = 7 };
+/* KOMPUTER b: virtualization is on (without it no zone starts), Secure Boot is on, a TPM 2.0 is there; 0.33.8: K1 installed
+ * here would start (this start came through UEFI) */
+enum { K1_KOMP_WIRTUALIZACJA = 1, K1_KOMP_SECURE_BOOT = 2, K1_KOMP_TPM = 4, K1_KOMP_UEFI = 8, K1_KOMP_BITY = 15 };
 #define K1_KOMP_MIB_MAKS (64 << 20)
 #define K1_KOMP_DYSKI_MAKS 8
 #define K1_KOMP_GB_MAKS 10000000
@@ -1124,7 +1145,10 @@ enum { K1_SEN_EKRAN_ZGASZONY = 1, K1_SEN_EKRAN_KLAWISZ = 2, K1_SEN_EKRAN_OBRAZ =
 enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 #define K1_SEN_MAKS_S (366 * 24 * 3600) /* longer: said as this */
 #define K1_GEST_MAKS_S 3600 /* STREFA_GEST b: longer ago is this */
-#define K1_KOM_TYP_MAKS K1_KOM_LAD_WYNIK /* the highest type in use (the checks: test_komunikat) */
+/* STREFA_WAZNOSC a: nobody sees or hears the zone; nobody sees it, but it plays, records or works for K1; its window is seen */
+enum { K1_WAZNOSC_UKRYTA = 0, K1_WAZNOSC_GRA = 1, K1_WAZNOSC_WIDOCZNA = 2, K1_WAZNOSC_MAKS = K1_WAZNOSC_WIDOCZNA };
+#define K1_STREFA_NACISK_MAKS 1000
+#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_USB /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
@@ -1542,8 +1566,10 @@ enum { K1_AKT_P_SPRAWDZ = 1, K1_AKT_P_ZAINSTALUJ = 2, K1_AKT_P_WROC = 3, K1_AKT_
 #define K1_OGL_MAKS_BAJTOW 8192 /* AKT_OPIS a: K1_OGL_MAKS (k1_ogloszenie.h; checked there) */
 #define K1_INST_WERSJA 0x1000000 /* INST_DYSK c: flag "version follows" (major<<16|minor<<8|patch) */
 enum { K1_DYSK_SATA = 1, K1_DYSK_NVME = 2, K1_DYSK_VIRTIO = 3, K1_DYSK_INNY = 4 };
-enum { K1_INST_ETAP_CZYSZCZENIE = 1, K1_INST_ETAP_KOPIA = 2, K1_INST_ETAP_SPRAWDZANIE = 3, K1_INST_ETAP_PARTYCJE = 4 };
-#define K1_INST_ETAP_MAKS 4
+enum { K1_INST_ETAP_CZYSZCZENIE = 1, K1_INST_ETAP_KOPIA = 2, K1_INST_ETAP_SPRAWDZANIE = 3, K1_INST_ETAP_PARTYCJE = 4,
+       K1_INST_ETAP_ZRODLO = 5 }; /* 0.33.6: the source read and checked; nothing is written yet */
+#define K1_INST_ETAP_MAKS 5
+#define K1_INST_PRZED_ZAPISEM 12 /* INST_ETAP a up to here: nothing on the disk has changed */
 #define K1_INST_BLAD_ARG (-1)      /* wrong request, disk gone or changed */
 #define K1_INST_BLAD_ZAJETY (-2)   /* the disk is in use */
 #define K1_INST_BLAD_MALY (-3)     /* the disk is too small */
@@ -1561,7 +1587,14 @@ enum { K1_INST_ETAP_CZYSZCZENIE = 1, K1_INST_ETAP_KOPIA = 2, K1_INST_ETAP_SPRAWD
 #define K1_INST_BLAD_TABLICA (-15) /* 0.14.8 step 2: the disk's partition table is not one K1 may change now (changed since
                                     * the list, damaged, its copies differ) — nothing written */
 #define K1_INST_BLAD_ODCZYT (-16)  /* reading the source USB stick failed */
-#define K1_INST_BLAD_MIN (-16)
+#define K1_INST_BLAD_PROBA (-17)   /* 0.33.6: the disk does not take writes (tried before anything was wiped: nothing lost) */
+#define K1_INST_BLAD_UEFI (-18)    /* 0.33.8: this start came without UEFI, K1 from the disk would not start: nothing written */
+#define K1_INST_BLAD_MIN (-18)
+/* INST_LISTA e */
+enum { K1_INST_LISTA_RAID = 1, K1_INST_LISTA_BEZ_UEFI = 2, K1_INST_LISTA_BITY = 3 };
+/* INST_GOTOWE c, INST_WYNIK c with a < 0 (0.33.6, ADR 0135): where the writing program failed */
+enum { K1_INST_NOSNIK_NIC = 0, K1_INST_NOSNIK_ZRODLO = 1, K1_INST_NOSNIK_DYSK = 2 };
+#define K1_INST_ERRNO_MAKS 4095 /* the kernel's MAX_ERRNO */
 #define K1_AB_FL_NOWY 1        /* INST_AB d: a new slot waits to be tried on the next start */
 #define K1_AB_FL_NIEUDANA 2    /* INST_AB d: the last new slot did not start (GRUB went back) */
 enum { K1_SB_WYL = 0, K1_SB_WL = 1, K1_SB_NIEZNANY = 2 };            /* Secure Boot off / on / no UEFI variables */

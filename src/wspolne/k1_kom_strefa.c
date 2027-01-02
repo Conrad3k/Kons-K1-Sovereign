@@ -102,6 +102,9 @@ int k1_kom_sprawdz_strefa(const struct k1_komunikat *k, enum k1_kanal_kierunek k
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_STREFA_PAMIEC_MAKS) &&
                w(k->b, -1, K1_STREFA_PAMIEC_MAKS) && w(k->c, 0, K1_STREFA_PAMIEC_MAKS) &&
                w(k->d, 0, K1_STREFA_PAMIEC_MAKS) && w(k->e, 0, INT32_MAX);
+    case K1_KOM_STREFA_WAZNOSC: /* ADR 0137: a hint too — it orders the zones among themselves, nothing more */
+        return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_WAZNOSC_MAKS) &&
+               w(k->b, 0, K1_STREFA_NACISK_MAKS) && zera(k, 2);
     case K1_KOM_STREFA_BALON:
         return (kier == K1_KIER_OD_NADZORCY || kier == K1_KIER_DO_NADZORCY) && strefa(k->obiekt) &&
                w(k->a, 0, K1_STREFA_PAMIEC_MAKS) && zera(k, 1);
@@ -116,7 +119,7 @@ int k1_kom_sprawdz_strefa(const struct k1_komunikat *k, enum k1_kanal_kierunek k
         return kier == K1_KIER_DO_NADZORCY && k->obiekt == 0 && w(k->a, 0, K1_STREFY_MAKS) && zera(k, 1);
     case K1_KOM_STREFA_PRZYDZIAL:
         return kier == K1_KIER_OD_NADZORCY && strefa(k->obiekt) && w(k->a, 0, K1_STREFA_PAMIEC_MAKS) &&
-               w(k->b, 0, K1_STREFA_PAMIEC_MAKS) && w(k->c, 0, 1) && zera(k, 3);
+               w(k->b, 0, K1_STREFA_PAMIEC_MAKS) && w(k->c, 0, 1) && w(k->d, 0, k->a) && zera(k, 4);
     case K1_KOM_STREFA_PROCESOR: /* 0.25.1: the VMM's numbers (a hint only: nadzorca passes them on, decides nothing) */
         if (kier == K1_KIER_DO_NADZORCY)
             return k->obiekt == 0 && w(k->a, 1, K1_STREFA_PROC_MAKS) && w(k->b, 0, K1_STREFA_PROC_LICZBA_MAKS) &&

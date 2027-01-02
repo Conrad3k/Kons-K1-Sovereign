@@ -2,15 +2,17 @@
  *
  * Started by nadzorca before nadzorca's own sandbox closes (ladowacz.c) so nadzorca keeps zero CAP_SYS_MODULE and zero
  * mount/finit_module calls (ADR 0112). Lifecycle:
- *   1. Waits on fd 3 for K1_KOM_LAD_ZAMONTUJ from UID 0 (or clean EOF in rescue / ISO mode → locks
+ *   1. Waits on fd 3 for K1_KOM_LAD_ZAMONTUJ from UID 0 (or clean EOF: rescue mode, no image → locks
  *      kernel.modules_disabled=1 via a private detached proc mount and exits 0).
  *   2. Verifies the block fd matches /rdzen/jadro/dev/dm-N, mounts SquashFS RO/NOSUID/NODEV/NOEXEC on
  *      /rdzen/jadro/sterowniki, opens a directory fd to it, and closes the block fd.
  *   3. Locks itself down irreversibly: UID/GID 116 (K1_UID_LADOWACZ), CAP_SYS_MODULE alone (all other capabilities
  *      removed from CapBnd/CapPrm/CapEff, securebits locked), NO_NEW_PRIVS, dumpable=0, Landlock RO on
  *      /rdzen/jadro/sterowniki only, seccomp (wywolania.h + no execve/execveat).
- *   4. Reads and validates /rdzen/jadro/sterowniki/indeks.bin (k1_moduly.c) and serves K1_KOM_LAD_ALIAS /
- *      K1_KOM_LAD_MODUL from UID 0 until EOF. */
+ *   4. Reads and validates /rdzen/jadro/sterowniki/indeks.bin (k1_moduly.c).
+ *   5. Forks a worker (ADR 0138), which serves K1_KOM_LAD_ALIAS / K1_KOM_LAD_MODUL from UID 0 until EOF, and watches it: a worker
+ *      that ends, or waits in the kernel too long for one module, gets a successor that leaves that module out — nadzorca
+ *      could not start the loader again, it no longer has the capability. What is loaded they share in memory. */
 #include <errno.h>
 #include <fcntl.h>
 #include <grp.h>
@@ -25,6 +27,7 @@
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include <linux/capability.h>
@@ -47,11 +50,21 @@
 #define STER_KAT "/rdzen/jadro/sterowniki"
 #define N(t) ((unsigned)(sizeof(t) / sizeof((t)[0])))
 
+#define PRACOWNICY 6         /* workers one after another: a loader that keeps failing gives up */
+#define MODUL_MS 60000       /* one module's start may take this long (a card that loads its maker's file); then a new worker */
+#define PATRZ_MS 5000        /* how often the one that watches looks while a worker works; it sleeps otherwise */
+
 static struct k1_mod_indeks indeks;
-static uint8_t zaladowane[K1_MOD_MAKS];
-static uint8_t probowane[K1_MOD_MAKS];
-static int razem_zaladowanych;
+/* What a worker and its successor share (memory mapped before the fork). */
+static struct wspolne {
+    uint8_t zaladowane[K1_MOD_MAKS];
+    uint8_t probowane[K1_MOD_MAKS]; /* 1: never again, 2: perhaps after another module */
+    int razem;       /* loaded so far */
+    int teraz;       /* the module the kernel starts now, its number + 1; 0: none */
+    int odpowiada;   /* 1: nadzorca waits for an answer */
+} *ws;
 static int ster_dir = -1;
+static int puls = -1; /* the worker's end of the pipe to the one that watches: a byte when it starts and ends its work */
 
 static void zabronione(int sig, siginfo_t *si, void *ctx)
 {
@@ -85,9 +98,11 @@ static int czekaj_komunikat(struct k1_komunikat *k, int *fd)
 
 static void wyslij_wynik(int32_t status, int32_t nowe, int32_t bledy)
 {
-    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_LAD_WYNIK, 0, status, nowe, bledy, razem_zaladowanych, 0);
+    struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_LAD_WYNIK, 0, status, nowe, bledy, ws != NULL ? ws->razem : 0, 0);
     if (k1_kanal_wyslij(KANAL, &k, sizeof k, -1) != 0)
         k1_log(TAG, "odpowiedź: %s", strerror(errno));
+    if (ws != NULL)
+        ws->odpowiada = 0;
 }
 
 static void limit_ustaw(int zasob, rlim_t v)
@@ -166,7 +181,7 @@ static int zaleznosci_gotowe(uint32_t m)
 {
     const struct k1_mod_wpis *w = &indeks.moduly[m];
     for (uint16_t k = 0; k < w->dep_ile; k++)
-        if (!zaladowane[indeks.zal[w->dep_od + k]])
+        if (!ws->zaladowane[indeks.zal[w->dep_od + k]])
             return 0;
     return 1;
 }
@@ -174,8 +189,8 @@ static int zaleznosci_gotowe(uint32_t m)
 static void wyczysc_bledne(void)
 {
     for (uint32_t i = 0; i < indeks.n_modulow; i++)
-        if (probowane[i] == 2)
-            probowane[i] = 0;
+        if (ws->probowane[i] == 2)
+            ws->probowane[i] = 0;
 }
 
 static int zaladuj_jeden(uint32_t m, const char *param, int32_t *nowe, int32_t *bledy)
@@ -184,11 +199,11 @@ static int zaladuj_jeden(uint32_t m, const char *param, int32_t *nowe, int32_t *
     const char *sciezka = k1_moduly_sciezka(&indeks, m);
     int fd;
     long r;
-    if (zaladowane[m] || probowane[m] != 0)
+    if (ws->zaladowane[m] || ws->probowane[m] != 0)
         return 0;
     if (!zaleznosci_gotowe(m)) {
         k1_log(TAG, "moduł %s: pominięty (brak załadowanej zależności)", nazwa);
-        probowane[m] = 2;
+        ws->probowane[m] = 2;
         (*bledy)++;
         return -1;
     }
@@ -197,30 +212,32 @@ static int zaladuj_jeden(uint32_t m, const char *param, int32_t *nowe, int32_t *
     fd = openat(ster_dir, sciezka, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
     if (fd < 0) {
         k1_log(TAG, "moduł %s (%s): %s", nazwa, sciezka, strerror(errno));
-        probowane[m] = 2;
+        ws->probowane[m] = 2;
         (*bledy)++;
         return -1;
     }
+    ws->teraz = (int)m + 1;
     r = syscall(SYS_finit_module, fd, param, 0);
     int e = errno;
+    ws->teraz = 0;
     close(fd);
     if (r == 0) {
-        zaladowane[m] = 1;
-        razem_zaladowanych++;
+        ws->zaladowane[m] = 1;
+        ws->razem++;
         (*nowe)++;
         wyczysc_bledne();
         return 0;
     }
     if (e == EEXIST) {
-        zaladowane[m] = 1;
+        ws->zaladowane[m] = 1;
         wyczysc_bledne();
         return 0;
     }
     if (e == ENODEV || e == EOPNOTSUPP) {
-        probowane[m] = 1;
+        ws->probowane[m] = 1;
         return -1;
     }
-    probowane[m] = 2;
+    ws->probowane[m] = 2;
     k1_log(TAG, "moduł %s: %s", nazwa, strerror(e));
     (*bledy)++;
     return -1;
@@ -245,7 +262,7 @@ static void obsluz_aliasy(int fd, size_t len)
             n_celow = k1_moduly_dopasuj(&indeks, buf + pos, cele, n_celow, K1_MOD_MAKS);
         pos += dl + 1;
     }
-    n_plan = k1_moduly_plan(&indeks, cele, n_celow, zaladowane, plan, K1_MOD_MAKS);
+    n_plan = k1_moduly_plan(&indeks, cele, n_celow, ws->zaladowane, plan, K1_MOD_MAKS);
     for (unsigned i = 0; i < n_plan; i++)
         zaladuj_jeden(plan[i], NULL, &nowe, &bledy);
     wyslij_wynik(0, nowe, bledy);
@@ -266,7 +283,7 @@ static void obsluz_test_modul(int32_t rodzaj, int32_t radios)
     if (rodzaj == K1_LAD_TEST_HWSIM)
         snprintf(param, sizeof param, "radios=%d", radios);
     cel = (uint32_t)idx;
-    n_plan = k1_moduly_plan(&indeks, &cel, 1, zaladowane, plan, K1_MOD_MAKS);
+    n_plan = k1_moduly_plan(&indeks, &cel, 1, ws->zaladowane, plan, K1_MOD_MAKS);
     for (unsigned i = 0; i < n_plan; i++)
         zaladuj_jeden(plan[i], plan[i] == cel ? param : NULL, &nowe, &bledy);
     wyslij_wynik(bledy == 0 ? 0 : -1, nowe, bledy);
@@ -296,7 +313,7 @@ static int zamontuj_obraz(const struct k1_komunikat *k, int fd)
     return 0;
 }
 
-/* Irreversibly locks kernel module loading (rescue mode, ISO, or failed sterowniki.img mount; ADR 0134).
+/* Irreversibly locks kernel module loading (rescue mode, no sterowniki.img or one that did not pass; ADR 0134).
  * Uses a private detached proc mount since /rdzen/jadro/proc has subset=pid. Only callable before zamknij_klatke(). */
 static void zablokuj_moduly(void)
 {
@@ -330,13 +347,114 @@ static void zablokuj_moduly(void)
         k1_log(TAG, "modules_disabled=1: %s", strerror(err));
 }
 
+static void daj_puls(void)
+{
+    uint8_t b = 1;
+    if (write(puls, &b, 1) < 0 && errno != EAGAIN)
+        k1_log(TAG, "puls: %s", strerror(errno));
+}
+
+/* The worker: serves nadzorca until it closes the channel. A message it does not understand is answered, not the end. */
+static int pracownik(void)
+{
+    struct k1_komunikat k;
+    for (;;) {
+        int fd = -1, r = czekaj_komunikat(&k, &fd);
+        if (r == 0)
+            return 0;
+        ws->odpowiada = 1;
+        daj_puls();
+        if (r > 0 && k.typ == K1_KOM_LAD_ALIAS) {
+            obsluz_aliasy(fd, (size_t)k.a);
+        } else if (r > 0 && k.typ == K1_KOM_LAD_MODUL) {
+            obsluz_test_modul(k.a, k.b);
+        } else {
+            if (r > 0 && fd >= 0)
+                close(fd);
+            wyslij_wynik(-1, 0, 0);
+        }
+        daj_puls();
+    }
+}
+
+static pid_t nowy_pracownik(int *odczyt)
+{
+    int p[2];
+    pid_t pid;
+    if (pipe2(p, O_CLOEXEC | O_NONBLOCK) != 0)
+        return -1;
+    pid = fork();
+    if (pid == 0) {
+        close(p[0]);
+        puls = p[1];
+        _exit(prctl(PR_SET_PDEATHSIG, SIGKILL, 0, 0, 0) == 0 ? pracownik() : 1);
+    }
+    close(p[1]);
+    *odczyt = p[0];
+    return pid;
+}
+
+/* Waits until the worker ends or one module holds it too long (killed: the kernel lets it go when that module is done).
+ * 1: nadzorca closed the channel, 0: a successor is needed. */
+static int pilnuj(pid_t pid, int odczyt)
+{
+    int modul = 0, ile = 0, st;
+    uint8_t b[16];
+    for (;;) {
+        struct pollfd p = { odczyt, POLLIN, 0 };
+        int r = poll(&p, 1, ws->odpowiada ? PATRZ_MS : -1);
+        if (r > 0 && (p.revents & POLLIN))
+            while (read(odczyt, b, sizeof b) > 0)
+                ;
+        else if (r > 0) { /* the worker's end of the pipe is gone */
+            while (waitpid(pid, &st, 0) < 0 && errno == EINTR)
+                ;
+            return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+        }
+        if (r == 0) {
+            ile = ws->teraz != 0 && ws->teraz == modul ? ile + 1 : 0;
+            modul = ws->teraz;
+            if (ile < MODUL_MS / PATRZ_MS)
+                continue;
+            kill(pid, SIGKILL);
+            return 0;
+        }
+    }
+}
+
+static int opiekun(void)
+{
+    for (int i = 0; i < PRACOWNICY; i++) {
+        int odczyt = -1, koniec;
+        pid_t pid = nowy_pracownik(&odczyt);
+        if (pid < 0) {
+            k1_log(TAG, "pracownik: %s", strerror(errno));
+            return 1;
+        }
+        koniec = pilnuj(pid, odczyt);
+        close(odczyt);
+        if (koniec)
+            return 0;
+        if (ws->teraz > 0) {
+            ws->probowane[ws->teraz - 1] = 1;
+            k1_log(TAG, "moduł %s: zatrzymał ładowanie — pomijam go", k1_moduly_nazwa(&indeks, (uint32_t)ws->teraz - 1));
+        } else {
+            k1_log(TAG, "pracownik skończył się sam — następny");
+        }
+        ws->teraz = 0;
+        if (ws->odpowiada)
+            wyslij_wynik(-1, 0, 1);
+    }
+    return 1;
+}
+
 int main(void)
 {
     struct k1_komunikat k;
     int fd = -1, r = czekaj_komunikat(&k, &fd);
     if (r == 0) {
         zablokuj_moduly();
-        return 0; /* clean exit: rescue mode or ISO without sterowniki.img */
+        return 0; /* clean exit: rescue mode, or no sterowniki.img */
     }
     if (r < 0 || k.typ != K1_KOM_LAD_ZAMONTUJ) {
         if (fd >= 0)
@@ -353,21 +471,9 @@ int main(void)
         wyslij_wynik(-1, 0, 0);
         return 1;
     }
+    ws = mmap(NULL, sizeof *ws, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (ws == MAP_FAILED)
+        k1_koniec(TAG, "pamięć wspólna: %s", strerror(errno));
     wyslij_wynik(0, 0, 0);
-    for (;;) {
-        fd = -1;
-        r = czekaj_komunikat(&k, &fd);
-        if (r <= 0)
-            break;
-        if (k.typ == K1_KOM_LAD_ALIAS) {
-            obsluz_aliasy(fd, (size_t)k.a);
-        } else if (k.typ == K1_KOM_LAD_MODUL) {
-            obsluz_test_modul(k.a, k.b);
-        } else {
-            if (fd >= 0)
-                close(fd);
-            wyslij_wynik(-1, 0, 0);
-        }
-    }
-    return r < 0 ? 1 : 0;
+    return opiekun();
 }

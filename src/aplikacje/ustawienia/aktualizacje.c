@@ -14,6 +14,7 @@
 #include "k1_kanal.h"
 #include "k1_log.h"
 #include "k1_manifest.h"
+#include "k1_menu.h"
 #include "k1_odbior.h"
 #include "k1_wydania.h"
 #include "ustawienia.h"
@@ -36,6 +37,7 @@ static struct k1_komunikat ochrona; /* OCHRONA STAN (0.13.0 step 2; typ 0: none 
 static struct {
     int32_t k1, zajety, ab_zapas, ab_slot, ab_fl, ab_podpis;
 } dyski[K1_INST_DYSKI_MAKS];
+static int z_plyty; /* 0.33.6 (ADR 0136): the K1 to copy is on its disc, not on a stick */
 static int n_dyskow, lista, zrodlo, cel = -1, procent, etap, wynik, nowe_miejsce, nieudana_widziana, zalogowany = -1;
 static int32_t wersja_zrodla, zrodlo_podpisane;
 static enum stan zadanie = A_SZUKAM; /* A_TRWA, A_GOTOWE, A_BLAD while/after a job; else A_SZUKAM */
@@ -133,13 +135,30 @@ static const char *etykieta(char *buf, size_t n)
     }
 }
 
+struct powod {
+    struct k1_obraz *o;
+    uint32_t kolor;
+};
+
+static void powod_wiersz(const char *t, int nr, void *kontekst)
+{
+    const struct powod *p = kontekst;
+    k1_tekst(p->o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 22 + nr * 18, t, p->kolor, 0);
+}
+
+/* Why a write failed, in as many lines as it takes (it was cut with "…" before); how many. p == NULL: only counts. */
+static int powod(struct powod *p)
+{
+    return k1_zawin(k1_inst_blad_tekst(wynik), apl.szer - TRESC_X - 28, K1_CZ_MALA, p ? powod_wiersz : NULL, p);
+}
+
 static int przycisk(struct k1_przycisk *p)
 {
     static char buf[64];
     enum stan s = stan();
     p->etykieta = etykieta(buf, sizeof buf);
     p->x = TRESC_X;
-    p->y = PRZ_Y + (s == A_GOTOWE ? 18 : 0);
+    p->y = PRZ_Y + (s == A_GOTOWE ? 18 : s == A_BLAD ? 18 * powod(NULL) : 0);
     p->h = PRZ_H;
     p->w = p->etykieta ? k1_tekst_szer(K1_CZ_TEKST_MOCNA, p->etykieta) + 40 : 0;
     p->styl = s == A_STARSZA || s == A_GOTOWE ? K1_PRZ_GLOWNY : K1_PRZ_ZWYKLY; /* the same version: not urged */
@@ -195,7 +214,8 @@ static void komunikat(const struct k1_komunikat *k)
         if (lista || k->a != n_dyskow)
             break;
         lista = 1;
-        zrodlo = k->b;
+        z_plyty = k->b == 3;
+        zrodlo = z_plyty ? 1 : k->b;
         wersja_zrodla = k->c;
         zrodlo_podpisane = k->d;
         for (i = 0, cel = -1; i < n_dyskow && cel < 0; i++) /* the disk to update: the first with K1 */
@@ -287,6 +307,7 @@ static void kafel(struct k1_obraz *o, const struct k1_motyw *m)
                                                                                          : T("wersja deweloperska"))
                                                                    : "";
     const char *skad = d >= 0 ? (dyski[d].ab_slot == 2 ? T("działa z miejsca B na dysku") : T("działa z miejsca A na dysku"))
+                       : z_plyty     ? T("działa z płyty")
                        : zrodlo == 1 ? T("działa z pendrive'a")
                                      : T("działa bez instalacji");
     k1_zaokraglony(o, (float)TRESC_X, (float)KAFEL_Y, (float)szer, KAFEL_H, 10, k1_kolor(m->pole, 255));
@@ -317,6 +338,14 @@ static void zdanie(struct k1_obraz *o, const struct k1_motyw *m, const char *t, 
         k1_tekst(o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 40, d2, k1_kolor(m->tekst2, 255), szer);
 }
 
+/* A write that failed: the reason, then what is left. */
+static void nieudana(struct k1_obraz *o, const struct k1_motyw *m)
+{
+    struct powod p = { o, k1_kolor(m->tekst2, 255) };
+    zdanie(o, m, T("Nie udało się zaktualizować K1 na dysku."), NULL, NULL, 1);
+    powod_wiersz(T("Dane na dysku są nietknięte."), powod(&p), &p);
+}
+
 static void postep(struct k1_obraz *o, const struct k1_motyw *m)
 {
     char buf[96];
@@ -330,7 +359,7 @@ static void postep(struct k1_obraz *o, const struct k1_motyw *m)
     if (procent > 0)
         k1_zaokraglony(o, (float)TRESC_X, (float)ZDANIE_Y + 14, (float)(szer * procent / 100 < 8 ? 8 : szer * procent / 100), 8,
                        4, k1_kolor(m->akcent, 255));
-    k1_tekst(o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 44, T("Nie wyłączaj komputera ani nie wyjmuj pendrive'a."),
+    k1_tekst(o, K1_CZ_MALA, TRESC_X, ZDANIE_Y + 44, z_plyty ? T("Nie wyłączaj komputera ani nie wyjmuj płyty.") : T("Nie wyłączaj komputera ani nie wyjmuj pendrive'a."),
              k1_kolor(m->tekst2, 255), 0);
     k1_el(K1_EL_ZMIENNE, "Postęp", TRESC_X - 4, ZDANIE_Y - 18, szer + 8, 40, 0);
 }
@@ -416,11 +445,11 @@ void aktualizacje_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
             snprintf(t, sizeof t, T("Gotowe. %s czeka na dysku obok %s."), b, a);
         else
             snprintf(t, sizeof t, T("Gotowe. K1 na dysku ma wersję %s."), b);
-        snprintf(t2, sizeof t2, T("Uruchom komputer ponownie%s."), zrodlo == 1 && dysk_dziala() < 0 ? T(", bez pendrive'a") : "");
+        snprintf(t2, sizeof t2, T("Uruchom komputer ponownie%s."), zrodlo != 1 || dysk_dziala() >= 0 ? "" : z_plyty ? T(", bez płyty") : T(", bez pendrive'a"));
         zdanie(o, m, t, t2, nowe_miejsce ? T("Gdyby nowa wersja nie wystartowała, K1 sam wróci do obecnej.") : NULL, 0);
         break;
     default:
-        zdanie(o, m, T("Nie udało się zaktualizować K1 na dysku."), k1_inst_blad_tekst(wynik), T("Dane na dysku są nietknięte."), 1);
+        nieudana(o, m);
         break;
     }
     if (przycisk(&p))

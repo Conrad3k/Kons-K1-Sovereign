@@ -327,6 +327,11 @@ static void reset(struct mmio_urz *u)
     d.zagrane = d.wpisane;
 }
 
+int dzwiek_gra(void)
+{
+    return d.s[DZW_WYJSCIE].stan == DZW_GRA || d.s[DZW_WEJSCIE].stan == DZW_GRA;
+}
+
 const struct mmio_ops dzwiek_ops = {
     .id = VIRTIO_ID_SOUND,
     .n_kolejek = 4,

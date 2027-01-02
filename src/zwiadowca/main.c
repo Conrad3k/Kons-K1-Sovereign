@@ -3,7 +3,8 @@
  * Started by nadzorca for one question, which waits for its end: fd 3 = the memfd with the question (the answer goes over it),
  * fd 4 = the partition or the disk it is about, opened read only (or /dev/null). Modes: a K1-EFI partition — its layout, GRUB's
  * state, the manifests of its two slots (a stick somebody put in may carry anything under that name); the partition table of the stick
- * K1 runs from, with K1-DANE grown to its end; the firmware's boot entries, which other systems write too.
+ * K1 runs from, with K1-DANE grown to its end; the firmware's boot entries, which other systems write too; the block of K1's disc
+ * (k1_plyta.h), which any disc or stick may carry.
  * Trust boundary: everything it reads is hostile. What it may do with a mistake in its own code: give nadzorca a wrong answer,
  * which nadzorca checks field by field as it would check the data itself.
  * Sandbox: UID 114, no paths (Landlock), seccomp: base + pread64, pwrite64 (the memfd; fd 4 is open for reading only), 5 s of
@@ -30,6 +31,15 @@ static int partycja(void)
 {
     static struct k1_zwiad_efi o;
     g.wynik = k1_efi_czytaj(FD_ZRODLO, g.rozmiar, &o.e) == 0 ? 0 : -1;
+    o.g = g;
+    return odpowiedz(&o, sizeof o);
+}
+
+static int plyta(void)
+{
+    static struct k1_zwiad_plyta o;
+    uint8_t b[K1_PLYTA_BAJTY];
+    g.wynik = k1_czytaj_calosc(FD_ZRODLO, b, sizeof b, K1_PLYTA_OFF) == 0 ? k1_plyta_czytaj(b, g.rozmiar, &o.p) : -1;
     o.g = g;
     return odpowiedz(&o, sizeof o);
 }
@@ -80,6 +90,8 @@ int main(void)
         return partycja();
     case K1_ZWIAD_TABLICA:
         return tablica();
+    case K1_ZWIAD_PLYTA:
+        return plyta();
     case K1_ZWIAD_WPISY:
         return wpisy();
     default:

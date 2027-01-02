@@ -2,7 +2,6 @@
  * and the surfaces of the clients into our own copy of the screen, and showing it (dumb buffers,
  * page flip or DIRTYFB). Split out of main.c. */
 #include <errno.h>
-#include <math.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -138,82 +137,6 @@ int kolejnosc(int *idx)
     return n;
 }
 
-static float sd_box(float px, float py, float cx, float cy, float hx, float hy, float r)
-{
-    float qx = fabsf(px - cx) - hx + r, qy = fabsf(py - cy) - hy + r;
-    float ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
-    return sqrtf(ox * ox + oy * oy) + fminf(fmaxf(qx, qy), 0.0f) - r;
-}
-
-/* Shadow opacity by the distance d from the window's edge (d >= 0), in 1/8 px steps: a table instead
- * of expf for every pixel (0.5.9 — moving a window cost ~190 ms a frame in emulation). */
-#define CIEN_KROKI (CIEN * 8 + 64)
-static uint8_t cien_alfa[2][CIEN_KROKI];
-
-static void cien_tablica(void)
-{
-    static const int sily[2] = { 46, 70 };
-    static int gotowa;
-    int k, n;
-    if (gotowa)
-        return;
-    for (k = 0; k < 2; k++)
-        for (n = 0; n < CIEN_KROKI; n++) {
-            float d = (float)n / 8.0f;
-            cien_alfa[k][n] = (uint8_t)((float)sily[k] * expf(-(d + 4) * (d + 4) / 200.0f));
-        }
-    gotowa = 1;
-}
-
-/* x * a / 255 for x, a in 0..255 (exact for these ranges). */
-static inline uint32_t mnoz255(uint32_t x, uint32_t a)
-{
-    uint32_t t = x * a + 128;
-    return (t + (t >> 8)) >> 8;
-}
-
-/* Soft neutral shadow under a window, only where the window does not cover it. */
-static void cien(const struct pow *p, const struct prost *k)
-{
-    struct prost o = cale_okno(p), r = { o.x - CIEN, o.y - CIEN, o.w + 2 * CIEN, o.h + 2 * CIEN };
-    float cx = (float)o.x + (float)o.w / 2, cy = (float)o.y + (float)o.h / 2 + 6;
-    int mocny = p->kl >= 0 && (int)(p - s.p) == s.fokus;
-    uint32_t sila = mocny ? 70 : 46;
-    const uint8_t *tab = cien_alfa[mocny];
-    int32_t i, j;
-    if (!przetnij(&r, k))
-        return;
-    cien_tablica();
-    for (j = r.y; j < r.y + r.h; j++) {
-        uint32_t *row = s.scena.px + (size_t)j * s.scena.krok;
-        int wewnatrz_y = j >= o.y + 12 && j < o.y + o.h - 12;
-        for (i = r.x; i < r.x + r.w; i++) {
-            float d;
-            uint32_t a, ia, px;
-            if (wewnatrz_y && i >= o.x && i < o.x + o.w) {
-                i = o.x + o.w - 1; /* covered by the opaque middle of the window: skip it */
-                continue;
-            }
-            d = sd_box((float)i + 0.5f, (float)j + 0.5f, cx, cy, (float)o.w / 2 - 4, (float)o.h / 2 - 4, 14);
-            if (d < -14)
-                continue;
-            if (d < 0)
-                a = sila;
-            else {
-                int n = (int)(d * 8.0f);
-                if (n >= CIEN_KROKI)
-                    continue;
-                a = tab[n];
-            }
-            if (a == 0)
-                continue;
-            ia = 255 - a;
-            px = row[i];
-            row[i] = (mnoz255((px >> 16) & 0xff, ia) << 16) | (mnoz255((px >> 8) & 0xff, ia) << 8) | mnoz255(px & 0xff, ia);
-        }
-    }
-}
-
 /* The picture of surface i into the scene inside r. */
 static void skladaj_obraz(int i, const struct prost *r)
 {
@@ -246,8 +169,10 @@ static int pierwsza_w(const int *idx, int n, const struct prost *r)
 static void rysuj_pow(int i, const struct prost *r)
 {
     const struct pow *p = &s.p[i];
-    if (p->rodzaj == K1_POW_OKNO && !pelny_jest(p))
-        cien(p, r);
+    if (p->rodzaj == K1_POW_OKNO && !pelny_jest(p)) {
+        struct prost o = cale_okno(p);
+        cien_okna(s.scena.px, s.scena.krok, &o, p->kl >= 0 && i == s.fokus, r);
+    }
     if (p->rodzaj == K1_POW_ZABEZPIECZENIA)
         zab_zaslona(r); /* 0.13.0 step 6: everything under the security screen darkened */
     if (okno_strefy(p))

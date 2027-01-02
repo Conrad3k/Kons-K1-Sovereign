@@ -42,7 +42,7 @@ int powitanie_trwa(void)
 
 int powitanie_z_plyty(void)
 {
-    return w.nosnik == K1_POWIT_PLYTA;
+    return w.nosnik == K1_POWIT_PLYTA && !w.instaluje;
 }
 
 /* The first message on nadzorca's channel (it was sent before gui started). */
@@ -56,7 +56,8 @@ void powitanie_start(void)
         return;
     }
     w.nosnik = m.a;
-    w.komputer.z_plyty = m.a == K1_POWIT_PLYTA;
+    w.instaluje = m.a == K1_POWIT_PENDRIVE || m.d;
+    w.komputer.z_plyty = m.a == K1_POWIT_PLYTA && !m.d;
     if (m.a == K1_POWIT_NIE || !rozm_pierwszy_start)
         return;
     trwa = 1;
@@ -65,7 +66,7 @@ void powitanie_start(void)
     w.krok = w.poprzedni = PW_KROK_JEZYK;
     w.wybor[PW_KROK_JEZYK] = k.ustawienia[K1_UST_JEZYK] == K1_JEZYK_ANGIELSKI;
     w.wybor[PW_KROK_MOTYW] = k.ustawienia[K1_UST_MOTYW] != 0;
-    w.wybor[PW_KROK_SPOSOB] = m.a == K1_POWIT_PENDRIVE && !m.c ? PW_INSTALUJ : PW_BEZ_INSTALACJI;
+    w.wybor[PW_KROK_SPOSOB] = w.instaluje && !m.c ? PW_INSTALUJ : PW_BEZ_INSTALACJI;
     w.wejscie = 0;
     t_wejscie = k1_teraz();
     do_nadzorcy(k1_komunikat_nowy(K1_KOM_KOMPUTER, 0, 1, 0, 0, 0, 0)); /* the answer comes long before its step */
@@ -185,7 +186,8 @@ static void dalej(void)
         czekam_od = k1_teraz();
         k1_log(TAG, "powitanie: otwieram Instalator");
         do_nadzorcy(k1_komunikat_nowy(K1_KOM_URUCHOM, 0, K1_APL_INSTALACJA, 1, 0, 0, 0));
-    } else if (w.krok == PW_KROK_SPOSOB && w.na_dysku) { /* nadzorca closes this session: the disk's vault (ADR 0106) */
+    } else if (w.krok == PW_KROK_SPOSOB && w.na_dysku) { /* nadzorca closes this session: the disk's vault (ADR 0106),
+                                                          * or starts the computer again (the disc) */
         if (czekam_od > 0)
             return;
         czekam_od = k1_teraz();
@@ -316,7 +318,7 @@ static void elementy(void)
     }
     if (w.krok == PW_KROK_KOMPUTER) { /* what the computer is differs between the computers of the tests */
         static const char *const nazwy[] = { "Sprawdzam", "Szybka grafika", "Bez szybkiej grafiki", "Bez wirtualizacji",
-                                             "Bez przeglądarki" };
+                                             "Bez przeglądarki", "Bez UEFI" };
         pw_karta(k.szer_ekranu, k.wys_ekranu, 0, &x, &y, &kw, &kh); /* k1: opis ekranu */
         k1_el(K1_EL_ZMIENNE, nazwy[pw_komputer_werdykt(&w.komputer)], x, y, 2 * kw + 16, 264, 0);
     }

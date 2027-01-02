@@ -106,7 +106,8 @@ static int sterowanie(const struct k1_komunikat *k)
     switch (k->typ) {
     case K1_KOM_DZWIEK_KARTA: /* the controls are the card's, not a device's: c = 0 */
         return w(k->a, K1_DZW_WEZEL_ODTWARZANIE, K1_DZW_WEZEL_MAKS) && w(k->b, 0, K1_DZW_KARTA_NR_MAKS) &&
-               (k->a != K1_DZW_WEZEL_KONTROLKI ? w(k->c, 0, K1_DZW_KARTA_NR_MAKS) : k->c == 0) && zera(k, 3);
+               (k->a == K1_DZW_WEZEL_ODTWARZANIE || k->a == K1_DZW_WEZEL_NAGRYWANIE ? w(k->c, 0, K1_DZW_KARTA_NR_MAKS)
+                                                                                    : k->c == 0) && zera(k, 3);
     case K1_KOM_DZWIEK_KLIENT: /* c: the zone of a client STREFA (step 3), d: it may hear (0.13.5 step 2), else 0 */
         return w(k->a, 1, K1_DZW_KLIENCI_MAKS) && w(k->b, 0, 65535) &&
                (k->a == K1_DZW_KLIENT_STREFA ? w(k->c, 1, K1_STREFY_MAKS) && w(k->d, 0, 1) : k->c == 0 && k->d == 0) &&
@@ -146,6 +147,10 @@ int k1_kom_sprawdz_dzwiek(const struct k1_komunikat *k, enum k1_kanal_kierunek k
         return kier == K1_KIER_OD_NADZORCY && zera(k, 0);
     case K1_KOM_DZWIEK_OBUDZ: /* the service → nadzorca; a: only once the codec slept */
         return kier == K1_KIER_DO_NADZORCY && w(k->a, 0, 1) && zera(k, 1);
+    case K1_KOM_DZWIEK_ODMOWA: /* …: a card from USB refused the sound of K1 */
+        return kier == K1_KIER_DO_NADZORCY && (k->a == K1_DZW_WEZEL_ODTWARZANIE || k->a == K1_DZW_WEZEL_NAGRYWANIE) && zera(k, 1);
+    case K1_KOM_DZWIEK_USB:
+        return kier == K1_KIER_OD_NADZORCY && w(k->a, 0, K1_DZW_USB_BITY) && w(k->b, 0, k->a != 0) && zera(k, 2);
     case K1_KOM_TEST_DZWIEK: /* 0.13.5: a = 0 itself, or a row to be (b: a zone that may hear the microphone) */
         return kier == K1_KIER_DO_NADZORCY && w(k->a, 0, K1_DZW_KLIENCI_MAKS) && w(k->b, 0, 1) &&
                (k->b == 0 || k->a == K1_DZW_KLIENT_STREFA) && zera(k, 2);

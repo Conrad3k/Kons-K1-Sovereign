@@ -8,6 +8,7 @@
 | `cmdline-wydanie` | linia poleceń wydania, wbudowana w podpisany `k1.efi` (ADR 0022; od 0.13.0 krok 4, ADR 0059: `console=ttynull` — nic na port szeregowy; testowa kopia `k1-test.efi` dostaje na końcu `console=ttyS0 panic=-1`) |
 | `k1-zamkniete.config` | to, czym `k1.efi` różni się od jądra testów: wbudowana linia poleceń i rdzeń, SBAT, bez `mac80211_hwsim` i `hci_vhci` |
 | `oprogramowanie-kart.txt` | tabela plików od producentów (SHA-256): mikrokod AMD w jądrze, pliki kart w `sterowniki.img` |
+| `pliki-wzmacniaczy.txt` | tabela plików wzmacniaczy głośników (Cirrus CS35L41, CS35L56, TI TAS2781): program i ustawienia osobno dla każdego modelu laptopa; pisze ją `scripts/pliki-wzmacniaczy.py` z rozpakowanego wydania linux-firmware |
 | `klucze/` | publiczne klucze PGP do sprawdzania podpisów kernel.org |
 
 Budowa: `scripts/zbuduj-jadro.sh` (pobiera, sprawdza sumę i podpis, konfiguruje, sprawdza fragment,

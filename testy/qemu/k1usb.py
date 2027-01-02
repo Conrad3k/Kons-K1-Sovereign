@@ -3,7 +3,7 @@
 QEMU ma urządzenie „usb-redir”: to, co w nim wpięte, opisuje program po drugiej stronie gniazda (protokół usbredir 0.7, spice-space.org
 — układ pól z usbredirproto.h biblioteki libusbredirparser). Tu jest najmniejsza druga strona: jedno urządzenie, interfejsy z punktami
 bulk i interrupt. Wystarcza, żeby K1 zobaczył sprzęt, którego nie ma w QEMU: „płytę ze sterownikami”, kartę bez sterownika i telefon
-z Androidem, który udostępnia internet (RNDIS; usb-net z QEMU ma też drugi tryb i jądro bierze ten drugi).
+z Androidem, który udostępnia internet (RNDIS; usb-net z QEMU ma też drugi tryb i jądro bierze ten drugi), głośnik mono 44,1 kHz.
 
     -chardev socket,id=udawane,path=PLIK,server=on,wait=off -device usb-redir,chardev=udawane,bus=xhci.0
     u = Usb(PLIK, 0x0bda, 0x1a2b, "DISK", (8, 6, 0x50))   # wpięte; u.odebrane — co K1 wysłał na punkt bulk OUT
@@ -147,6 +147,27 @@ class Usb:
             pass
         self.s.close()
         self.wypiete.set()
+
+
+class Glosnik(Usb):
+    """A USB speaker (Audio Class 1.0) that K1 cannot play through: one channel, 44.1 kHz. Only its descriptors are real — K1 asks the
+    driver for 48 kHz stereo, is refused and never sends it a sample."""
+
+    AC = bytes.fromhex("0924010001" "1e00" "01" "01"      # header: class 1.0, 30 bytes in all, its streaming interface is 1
+                       "0c2402" "01" "0101" "00" "01" "0000" "00" "00"  # input terminal 1: the stream from K1, one channel
+                       "092403" "02" "0103" "00" "01" "00")            # output terminal 2: a speaker, fed by 1
+    AS = bytes.fromhex("072401" "01" "01" "0100"           # streaming interface → terminal 1, PCM
+                       "0b2402" "01" "01" "02" "10" "01" "44ac00"       # type I: one channel, 16 bits, one rate: 44 100 Hz
+                       "090501" "09" "6400" "01" "0000"     # isochronous, adaptive, OUT 1: 100 bytes each ms
+                       "0725010100" "0000")                 # its class part: the rate may be set
+
+    def __init__(self, gniazdo):
+        super().__init__(gniazdo, 0x1234, 0x0044, "Mono", None, interfejsy=[((1, 1, 0), []), ((1, 2, 0), [])])
+
+    def _ustawienie(self):
+        t = bytes([9, 4, 0, 0, 0, 1, 1, 0, 0]) + self.AC
+        t += bytes([9, 4, 1, 0, 0, 1, 2, 0, 0]) + bytes([9, 4, 1, 1, 1, 1, 2, 0, 0]) + self.AS
+        return struct.pack("<BBHBBBBB", 9, 2, 9 + len(t), 2, 1, 0, 0x80, 50) + t
 
 
 class Telefon(Usb):

@@ -106,11 +106,13 @@ void ustawienia_nowy_kanal(void)
     ustaw_hist_wyslane = 0;
     ustaw_arch_wyslane = 0;
     siec_stan_nowy_kanal_ustawien();
+    sprzet_brak_wyslij(1); /* ADR 0138 */
     sesje_nowy_kanal(1);
     filmy_nowy_kanal_ustawien(); /* 0.10.9 step 2: what the card decodes */
     posrednik_nowy_kanal_ustawien(); /* step 5: whether it serves fast graphics */
     energia_nowy_kanal_ustawien(); /* 0.25.12 (#123): power plan and GPU sleep status */
     sen_nowe_ustawienia(); /* 0.29.0: the last sleep */
+    dzwiek_usb_wyslij(1);
     dzwiek_nowe_ustawienia(); /* 0.12.0 step 2: Ustawienia → Dźwięk, its channel to the sound service */
     bt_nowe_ustawienia();     /* 0.31.5: Ustawienia → Bluetooth */
 }
@@ -250,6 +252,21 @@ long long pamiec_uzyta(const struct sysinfo *si)
     return uzyta < 0 ? 0 : uzyta;
 }
 
+/* The same rule for one cage: what it takes without the files the kernel can drop at any moment — so that the rows of Zasoby,
+ * the sessions and "used" above add up (0.33.7). */
+long long grupa_uzyta(const char *nazwa)
+{
+    char s[128];
+    long long razem, plik, shmem;
+    snprintf(s, sizeof s, K1_CGROUP "/%s/memory.current", nazwa);
+    razem = cgroup_liczba(s, NULL);
+    snprintf(s, sizeof s, K1_CGROUP "/%s/memory.stat", nazwa);
+    plik = cgroup_liczba(s, "file"), shmem = cgroup_liczba(s, "shmem");
+    if (razem > 0 && plik > shmem && shmem >= 0)
+        razem -= plik - shmem;
+    return razem < 0 ? 0 : razem;
+}
+
 /* Once a second while Zasoby runs: the whole system, then every service. */
 void raport_zasobow(void)
 {
@@ -279,15 +296,13 @@ void raport_zasobow(void)
     k1_kanal_wyslij(zasoby_kanal, &k, sizeof k, -1);
     for (i = 0; i < N_USLUG; i++) {
         const struct k1_profil *p = &profile[uslugi[i].profil];
-        char sciezka[128];
         long long u = cpu_usec(p->nazwa), pam;
         int pr = uslugi[i].profil, dziala = 0;
         if (uslugi[i].kolejna != 0)
             continue; /* one sandbox, one line: the first row of the profile speaks for all */
         for (size_t j = i; j < N_USLUG; j++)
             dziala |= uslugi[j].profil == pr && uslugi[j].pid > 0;
-        snprintf(sciezka, sizeof sciezka, K1_CGROUP "/%s/memory.current", p->nazwa);
-        pam = dziala ? cgroup_liczba(sciezka, NULL) : 0;
+        pam = dziala ? grupa_uzyta(p->nazwa) : 0;
         k = k1_komunikat_nowy(K1_KOM_ZASOBY_USLUGA, (uint32_t)pr,
                               dziala && poprz[pr] > 0 && u >= poprz[pr] && dt > 0.1 ? promile(u - poprz[pr], dt, cpus) : 0,
                               (int32_t)(pam > 0 ? (pam >> 10 > INT32_MAX ? INT32_MAX : pam >> 10) : 0),

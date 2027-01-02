@@ -85,6 +85,25 @@ int zwiad_efi(const char *nazwa, struct k1_efi *e)
     return r;
 }
 
+const struct k1_plyta *zwiad_plyta(const char *dysk)
+{
+    static struct k1_zwiad_plyta o;
+    struct k1_zwiad_nagl p = { .znak = K1_ZWIAD_ZNAK, .tryb = K1_ZWIAD_PLYTA, .wynik = K1_ZWIAD_PYTANIE };
+    int fd = otworz_urzadzenie(dysk, O_RDONLY), r = -1;
+    off_t rozm = fd < 0 ? -1 : lseek(fd, 0, SEEK_END);
+    if (rozm > 0) {
+        p.rozmiar = (uint64_t)rozm;
+        r = zapytaj(&p, sizeof p, fd, &o, sizeof o);
+        if (r == 0 && !k1_zwiad_plyta_dobra(&o, &p)) {
+            odrzucona("płyta z K1");
+            r = -1;
+        }
+    }
+    if (fd >= 0)
+        close(fd);
+    return r == 0 && o.g.wynik == 0 ? &o.p : NULL;
+}
+
 const struct k1_zwiad_tablica *zwiad_tablica(const char *dysk, uint32_t sektor, uint64_t sektory, uint64_t od)
 {
     static struct k1_zwiad_tablica o;

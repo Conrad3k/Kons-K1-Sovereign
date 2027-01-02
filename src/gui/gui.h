@@ -395,6 +395,7 @@ void pamiec_fokus(void);                             /* the windows changed: the
 
 /* wersja.c (0.10.5 step 1, S5) — nadzorca on fd 5 */
 void wersja_nieudana(const struct k1_komunikat *m); /* AB_NIEUDANA: the window "Nowa wersja K1 nie uruchomiła się" */
+void ochrona_dzwiek_usb(const struct k1_komunikat *m); /* DZWIEK_USB: a sound card K1 does not play through */
 void ochrona_stan(const struct k1_komunikat *m); /* OCHRONA: the TPM's windows, the USB question (ochrona.c, 0.13.0) */
 void ochrona_bez_hasla(int bez_hasla);           /* SESJA b (0.13.0 step 5): "Ustaw hasło" on the first start */
 void ochrona_po_powitaniu(void);                 /* the welcome screen ended (0.28.0): what waited for it */

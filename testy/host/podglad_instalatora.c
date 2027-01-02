@@ -4,7 +4,8 @@
  *   podglad_instalatora EKRAN CIEMNY [JEZYK] > obraz.ppm   (EKRAN: lista, potwierdz; 0.14.8 step 2: gdzie, obok — K1 beside
  *   Windows on the first disk, ADR 0076; 0.16.0: partycja, partycja-potwierdz — K1 in a partition made for it, ADR 0081;
  *   0.28.0, ADR 0102: oceny — four disks with what K1 can do on each, scrolled; resztka — what is left of a K1; raid — no
- *   disk behind a RAID controller; powitanie — in the welcome screen's place, ADR 0101)
+ *   disk behind a RAID controller; powitanie — in the welcome screen's place, ADR 0101; 0.33.6: blad, cisza — ADR 0135;
+ *   0.33.8: bez-uefi)
  * scripts/test-wzorce.sh compares it with testy/wzorce/instalator-<ekran>-<motyw>.png. Checked on the way (ASan/UBSan):
  * the cards follow one another and both have room for the map. */
 #include <stdio.h>
@@ -115,6 +116,12 @@ int main(int argc, char **argv)
         stan = S_GDZIE, cel = CEL_W_PARTYCJI, opcja = 1;
     else if (argc > 1 && strcmp(argv[1], "partycja-potwierdz") == 0)
         stan = S_POTWIERDZ, cel = CEL_W_PARTYCJI, strcpy(pole, "USUŃ"), pole_dl = strlen(pole);
+    else if (argc > 1 && strcmp(argv[1], "blad") == 0) { /* 0.33.6 (ADR 0135): a disk that stopped taking writes */
+        struct k1_komunikat k = k1_komunikat_nowy(K1_KOM_INST_WYNIK, 0, K1_INST_BLAD_ZAPIS, K1_INST_INSTALUJ, K1_INST_NOSNIK_DYSK, 802, 5);
+        stan = S_BLAD, cel = CEL_CALY, procent = 60, wynik = k.a;
+        awaria_wynik(&k);
+    } else if (argc > 1 && strcmp(argv[1], "cisza") == 0) /* no word from the writing program since the computer started */
+        stan = S_POSTEP, cel = CEL_CALY, procent = 41, etap = K1_INST_ETAP_KOPIA;
     k1_jezyk_ustaw(argc > 3 ? atoi(argv[3]) : 0);
     if (argc > 1 && (strcmp(argv[1], "oceny") == 0 || strcmp(argv[1], "resztka") == 0)) {
         if (oceny() != 0)
@@ -123,6 +130,8 @@ int main(int argc, char **argv)
             stan = S_GDZIE, wybrany = 0, opcja = 0;
     } else if (argc > 1 && strcmp(argv[1], "raid") == 0) {
         raid = 1;
+    } else if (argc > 1 && strcmp(argv[1], "bez-uefi") == 0) { /* 0.33.8: the ISO started through a plain BIOS */
+        zrodlo = ZRODLO_BEZ_UEFI;
     } else if (argc > 1 && strcmp(argv[1], "powitanie") == 0) {
         apl.w_powitaniu = 1;
         k1_ramka_przyciski(K1_RAMKA_ZAMKNIJ);

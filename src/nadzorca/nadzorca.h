@@ -204,6 +204,8 @@ int zwiad_efi(const char *nazwa, struct k1_efi *e); /* partition `nazwa` (sysfs)
  * NULL: no answer. */
 const struct k1_zwiad_tablica *zwiad_tablica(const char *dysk, uint32_t sektor, uint64_t sektory, uint64_t od);
 int zwiad_wpisy(struct zwiad_wpis *w, int n); /* reads the `n` named entries: 0 or -1 */
+struct k1_plyta;
+const struct k1_plyta *zwiad_plyta(const char *dysk); /* the block of K1's disc in medium `dysk` (ADR 0136), NULL: none */
 int dane_puste(const char *dev); /* powieksz.c: 1 K1-DANE `dev` was never used (its first MiB is zeros) */
 int otworz_dane(int *ile); /* powieksz.c: the same, K1-DANE first grown to the end of a USB stick when still empty */
 int zapas_danych_mib(void);    /* powieksz.c: MiB the stick has after K1-DANE (0: not a stick, under 16 MiB) */
@@ -212,6 +214,7 @@ int czekaj_na_dane(double od_startu);
 double od_startu_systemu(void);
 int dysk_ze_znakiem(const char *znak); /* a disk-mark of the QEMU tests (serial "k1-test-…") */
 int dane_na_dysku(void);               /* 1: skarbiec has the K1-DANE of an internal disk */
+int rdzen_wbudowany(void);             /* 1: started from k1.efi, a K1 as released (urzadzenia.c) */
 int start_z_pendrive(void);            /* 1: K1 started from a K1 stick (urzadzenia.c) */
 int kopia_testowa(void);               /* 1: the kernel's console on the serial port (the test copy, ADR 0059) */
 extern int uevent_fd;
@@ -227,7 +230,7 @@ void sprawdz_nowe_wejscia(void);
 void wejscia_zgoda(int pozwol, int32_t nr_pytania); /* gui's OCHRONA USB_ZGODA */
 void wejscia_nowy_gui(void);
 int wejscia_po_pulpicie(void);        /* 0.31.0: the first desktop was on screen: new USB devices ask */
-void wejscia_pytanie_zmienione(void); /* siec_zgoda.c: what waits for the owner's consent changed */
+void wejscia_pytanie_zmienione(void); /* zgoda_usb.c: what waits for the owner's consent changed */
 void wejscia_okresowe(void); /* OCHRONA USB to gui when what waits changed */
 
 /* skarb.c */
@@ -261,6 +264,7 @@ int inst_efi_k1(char *efi, size_t n, int *pendrive); /* the K1-EFI K1 runs from 
 int inst_zapis(int okno, int nr, int tryb);         /* the writing program for disk nr of the window's list */
 int inst_skanuj(struct k1_dyski *l); /* k1_dyski_skanuj, and with two K1 sticks the one with this release (inst_dyski.c) */
 int inst_kontroler_raid(void);       /* 1: a storage controller in RAID mode (Intel RST, VMD) — it may hide the disk */
+int inst_bez_uefi(void);             /* 1: K1 started without UEFI, and from a disk it starts only through it (0.33.8) */
 void inst_dyski_znane(void);         /* the Instalator window asks for the list now: INST_ZMIANA only after another change */
 void inst_dyski_zmiana(double t);    /* a disk may have come or gone: INST_ZMIANA to the window in a moment, if one did */
 void inst_dyski_okresowe(double t);
@@ -436,9 +440,14 @@ void strefa_pamiec(int nr, const struct k1_komunikat *k);
 int strefa_pamiec_koniec(int nr);             /* the last numbers to the log; 1: K1 closed it for memory */
 void strefa_balon(int nr, int32_t mib);       /* the test program's target: the test decides from now on */
 void strefa_fokus(int nr);                    /* gui: the zone whose window has the focus (0: none) */
-int64_t strefy_moga_oddac(void);              /* MiB the running sessions' balloons may still give */
+int64_t strefy_na_nowa(int64_t dostepna);     /* MiB a session that opens now can count on, when K1 has `dostepna` */
 void strefy_przydzial(int fd);                /* every running zone's share (STREFA_PRZYDZIAL) */
-void strefy_rozdziel(void);                   /* every loop; works once a second while a zone runs */
+void strefy_rozdziel(void);                   /* every loop; works once a second while a zone runs, sooner after a change */
+double strefy_rozdziel_kiedy(void);           /* when it wants to work next, -1: no zone */
+void strefa_waznosc(int nr, const struct k1_komunikat *k); /* STREFA_WAZNOSC: how much its VMM says the zone matters now */
+extern int nacisk_fd;                         /* the kernel's PSI (POLLPRI): programs wait for memory (ADR 0137) */
+void nacisk_start(void);
+void obsluz_nacisk(void);
 int sesja_od_razu(int nr); /* strefy_ust.c (0.28.5, ADR 0104): its downloads go to Pobrane without a question */
 /* strefy_pliki.c (0.11.0 step 2, ADR 0052): a file from a zone into Pliki — the VMM, gui's window, skarbiec */
 extern int pob_skarb; /* our channel to skarbiec for them (owner K1_WL_POBRANIA), -1 until the first */
@@ -510,11 +519,16 @@ struct siec_karta {
 };
 int siec_przewodowe(struct siec_karta *t, int maks); /* the wired cards nadzorca uses */
 int siec_usb_karty(struct siec_karta *t, int maks);  /* siec_usb.c: USB cards without a driver; a "driver CD" switched */
-/* siec_zgoda.c — a new network card from USB asks first (0.31.0) */
-int siec_zgoda(const char *nazwa, uint32_t id, const uint8_t mac[6]); /* 1: it may work */
-void siec_zgoda_koniec_przegladu(void);
-int siec_zgoda_czeka(void);           /* how many wait */
-void siec_zgoda_odpowiedz(int pozwol);
+int usb_urzadzenie(const char *n); /* siec_usb.c: an entry of /bus/usb/devices that is a device */
+struct k1_usb_urzadzenie;
+void usb_opis(int kat, const char *urz, struct k1_usb_urzadzenie *u, char *produkt, size_t n); /* k1_usb_siec.h */
+void sprzet_brak_wyslij(int nowy); /* sprzet_brak.c: the devices without a driver, to Ustawienia */
+/* zgoda_usb.c — a new network or sound card from USB asks first (rodzaj: K1_URZ_KARTA_SIECI, K1_URZ_DZWIEK) */
+#define ZGODA_POCZATEK_S 30.0 /* s of K1's work: a card there by then was in the computer when it started */
+int zgoda_usb(int rodzaj, const char *nazwa, uint32_t id, const uint8_t znak[6]); /* 1: it may work */
+void zgoda_usb_koniec_przegladu(int rodzaj);
+int zgoda_usb_czeka(int rodzaj);      /* how many wait */
+void zgoda_usb_odpowiedz(int rodzaj, int pozwol);
 int siec_przez_kabel(void);                          /* 0.31.0: 1 when a cable works (it has an address) */
 int siec_stan(double *od);                           /* K1_SIEC_*; *od: connected since (k1_teraz) or 0 */
 int siec_lacze(int *wifi); /* 0.24.0 (Zasoby): Mb/s of the link K1 is connected through: 0 none, -1 unknown */
@@ -643,10 +657,17 @@ void obsluz_bluetooth(void);  /* the service's requests: a connection, a node of
 /* dzwiek_karta.c (ADR 0098): the card for the service — when it is ready, its nodes, the codec's sleep */
 void dzwiek_karta_nowa_usluga(void);
 void dzwiek_karta_prosba(int po_snie);
+void dzwiek_karta_odmowa(int wezel);  /* DZWIEK_ODMOWA: the service's card does not take the sound of K1 */
+unsigned long long dzwiek_znak_karty(int karta); /* its controls node: another one when it came again, 0 gone */
 int dzwiek_karta_koniec(pid_t pid, int status);
 void dzwiek_karta_okresowe(double t, int zdarzenie);
 double dzwiek_karta_kiedy(double t); /* when the loop has to look again; 0: on an event */
 int dzwiek_karta_analogowa(void);    /* 1: an analog output is ready */
+/* dzwiek_odmowa.c: the cards from USB that do not take the sound of K1 */
+struct k1_wezel_dzwieku;
+void dzwiek_odmowil(int wezel, int karta);
+int dzwiek_bez_odmow(struct k1_wezel_dzwieku *w, int n, int wezel);
+void dzwiek_usb_wyslij(int nowy);    /* DZWIEK_USB to Ustawienia, when it changed (`nowy`: always) */
 
 /* filmy.c — the film decoder (0.10.9 step 2, ADR 0049): the render node of the i915 card for it alone */
 extern int filmy_kanal;            /* our end of the question's channel (what the card decodes) */
@@ -757,12 +778,23 @@ int obraz_sterownikow_na_dysku(const char *dysk); /* 1: sterowniki.img was opene
 void obrazy_stref_po_starcie(void);
 void obrazy_stref_zwolnij(void); /* 0.10.10 step 1: the devices let go (od_nowa.c) */
 
+/* plyta.c — K1's disc (the ISO, in a drive or written onto a stick) as a source like a K1 stick (0.33.6, ADR 0136) */
+struct k1_pendrive;
+const char *plyta_wezel(void); /* its K1-EFI, a name in DEV like a partition's; NULL: no such medium (looked for now) */
+void plyta_zwolnij(void);
+int plyta_to_naped(const char *wezel); /* 1: `wezel` is the K1-EFI of a disc in a drive (not of the ISO on a stick) */
+int plyta_na_dysku(const char *dysk);  /* 1: the disc in use is this medium */
+int pendrive_spis(struct k1_pendrive *w, int maks); /* k1_pendrive_spis without the stick with K1's ISO */
+
 /* ladowacz.c — isolated kernel module loader (0.33.0, ADR 0134) */
 extern struct usluga ladowacz_usluga;
 void ladowacz_przygotuj(void);
 void ladowacz_start(void);
 void ladowacz_modalias(const char *alias);
 void ladowacz_okresowe(void);
+extern int lad_kanal;             /* ladowacz's answers (ADR 0138): */
+void obsluz_ladowacz(void);
+double ladowacz_kiedy(void);      /* when it looks at the devices again; <= 0: no need */
 void ladowacz_odblokowano(void);
 int ladowacz_koniec(pid_t pid, int status);
 void ladowacz_zamknij(void);
@@ -790,6 +822,8 @@ int efi_wpis_usun(const char *dysk, const uint8_t guid[16]); /* 0.14.8 step 2: K
 /* The disk of the partition this start came from (BootCurrent → its HD node): 0; 1 that partition is not here (yet); -1
  * the firmware does not say. */
 int efi_dysk_startu(char dysk[32]);
+/* The next start is that of the K1 whose K1-EFI is `efi` (BootNext: once; `pierwszy`: its entry also goes first): 0 or -1 */
+int efi_wpis_nastepny(const char *efi, int pierwszy);
 int efi_start_usb(void); /* 1: BootCurrent's entry is a USB one (also without an HD node: a stick from the boot menu) */
 void efi_wpis_przy_starcie(void);
 
@@ -854,6 +888,7 @@ extern int zasoby_kanal;
 /* A number in a cgroup file: the value of `klucz` ("oom", "usage_usec") in a key-value file, or the file's single number
  * (klucz NULL); -1 if missing. */
 long long cgroup_liczba(const char *sciezka, const char *klucz);
+long long grupa_uzyta(const char *nazwa); /* a cage's memory without the files the kernel can drop, B */
 extern int bateria_kanal;
 extern int ustaw_kanal;
 extern int plik_kanal[K1_APL_MAKS + 1]; /* uslugi.c: an application's fd 5 — a file to open (Pliki: a place; 0.8.0) */
@@ -874,7 +909,8 @@ void powitanie_nowy_gui(void);          /* the first message on gui's fd 5 */
 void komputer_prosba(int a);            /* KOMPUTER from gui: 1 it shows, 0 no more */
 void komputer_okresowe(double t);
 int powitanie_na_k1(const char *usb);   /* K1 on the computer too: this is the first start of the stick with K1-DANE `usb` */
-void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens */
+void powitanie_dysk(void);              /* gui: "Użyj K1 z tego komputera" — the session closes, the disk's vault opens;
+                                         * from the disc: a restart, from the disk this time */
 void powitanie_instalator(int w_powitaniu); /* before the Instalator starts: in the welcome screen's place or not */
 void ustawienia_nowy_kanal(void);
 void wyslij_ustawieniom(void);

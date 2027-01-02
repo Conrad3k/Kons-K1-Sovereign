@@ -42,11 +42,15 @@ static const struct k1_komunikat komputery[][4] = {
     { { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x8086, .c = 0x0166, .d = 9, .e = 1 }, /* the X230, a second disk */
       { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x8086, .c = 0x0166, .d = 9, .e = 1 },
       { .typ = K1_KOM_ZASOBY_SPRZET, .c = 0x8086, .d = 0x1502 },
-      { .typ = K1_KOM_KOMPUTER, .a = 7650, .b = K1_KOMP_WIRTUALIZACJA, .c = K1_POSR_KARTA_NIE, .d = 2, .e = 256 } },
+      { .typ = K1_KOM_KOMPUTER, .a = 7650, .b = K1_KOMP_WIRTUALIZACJA | K1_KOMP_UEFI, .c = K1_POSR_KARTA_NIE, .d = 2, .e = 256 } },
     { { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x10de, .c = 0x2684, .d = 0xa1, .e = 1 }, /* nothing K1 knows, no disk */
       { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x10de, .c = 0x2684, .d = 0xa1, .e = 1 },
       { .typ = K1_KOM_ZASOBY_SPRZET },
-      { .typ = K1_KOM_KOMPUTER, .a = 900, .c = K1_POSR_KARTA_BRAK } },
+      { .typ = K1_KOM_KOMPUTER, .a = 900, .b = K1_KOMP_UEFI, .c = K1_POSR_KARTA_BRAK } },
+    { { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x15ad, .c = 0x0405, .e = 1 }, /* a virtual machine without EFI (0.33.8) */
+      { .typ = K1_KOM_ZASOBY_KARTY, .a = 0, .b = 0x15ad, .c = 0x0405, .e = 1 },
+      { .typ = K1_KOM_ZASOBY_SPRZET, .c = 0x1022, .d = 0x2000 },
+      { .typ = K1_KOM_KOMPUTER, .a = 470, .c = K1_POSR_KARTA_BRAK, .d = 1, .e = 9 } },
 };
 #define KOMPUTERY (int)(sizeof komputery / sizeof komputery[0])
 
@@ -68,7 +72,7 @@ static int blad(const char *co, int krok, int32_t W, int32_t H)
 /* Every step at one screen size: the layout inside the screen, hit-testing, the same picture in parts. */
 static int sprawdz(int32_t W, int32_t H, int na_dysku)
 {
-    struct pw_widok w = { .hover = PW_NIC, .wejscie = 1, .tresc = 1, .zmiana = 1, .nosnik = K1_POWIT_PENDRIVE, .trwale = 1,
+    struct pw_widok w = { .hover = PW_NIC, .wejscie = 1, .tresc = 1, .zmiana = 1, .nosnik = K1_POWIT_PENDRIVE, .instaluje = 1, .trwale = 1,
                           .na_dysku = na_dysku, .wybor[PW_KROK_SPOSOB] = na_dysku };
     uint32_t sw = (uint32_t)k1_na_ekran(W), sh = (uint32_t)k1_na_ekran(H);
     uint32_t *a = calloc((size_t)sw * sh, 4), *b = calloc((size_t)sw * sh, 4), *t = tapeta();
@@ -135,6 +139,7 @@ int main(int argc, char **argv)
     w.wejscie = (float)a[4] / 100.0f;
     w.tresc = (float)a[5] / 100.0f;
     w.nosnik = a[6];
+    w.instaluje = w.nosnik == K1_POWIT_PENDRIVE;
     w.na_dysku = a[7];
     komputer(&w, a[8]);
     w.trwale = a[6] == K1_POWIT_PENDRIVE;

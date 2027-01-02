@@ -24,6 +24,7 @@
 
 static struct k1_dzw_polaczenie dz = K1_DZW_POLACZENIE_START(TAG);
 static int hover = -1, wcisniete = -1, zakladka, hover_zakladki = -1;
+static int32_t usb_nie; /* K1_DZW_USB_*: a sound card from USB that does not take the sound of K1 */
 enum { C_WYCISZ = 0, C_SUWAK, C_PROBA };
 enum { Z_GLOSNOSC = 0, Z_KOREKTOR = 1, Z_PRZESTRZEN = 2, Z_ILE }; /* the tabs (0.12.3 steps 2–3) */
 static const char *const zakladki[Z_ILE] = { TS("Głośność"), TS("Korektor"), "Kons Spatial Audio" };
@@ -54,12 +55,29 @@ void dzwiek_dane(void)
         k1_apl_odswiez(&apl);
 }
 
+void dzwiek_usb(int32_t bity)
+{
+    if (bity != usb_nie)
+        k1_log(TAG, "dźwięk: karty USB, przez które K1 nie gra albo nie nagrywa: %d", (int)bity);
+    usb_nie = bity;
+}
+
+/* Beside the output: how headphones take the sound — or why the ones from USB did not. */
+static const char *dopisek(void)
+{
+    return usb_nie & K1_DZW_USB_NIE_GRA ? T("Urządzenie USB nie gra w 48 kHz, stereo. K1 go nie używa.")
+           : usb_nie & K1_DZW_USB_NIE_NAGRA ? T("Mikrofon USB nie nagrywa w 48 kHz. K1 go nie używa.")
+                                            : T("Słuchawki przejmują dźwięk same po podłączeniu.");
+}
+
 static void bez_karty(struct k1_obraz *o, const struct k1_motyw *m)
 {
     const char *t = dz.karta == K1_DZW_KARTA_SZUKA ? T("Szukam karty dźwiękowej…")
                     : dz.karta == K1_DZW_KARTA_BRAK ? T("Ten komputer nie ma karty dźwiękowej.")
                                                     : T("Karta dźwiękowa przestała grać.");
     k1_tekst(o, K1_CZ_TEKST, TRESC_X, seg_y() + 20, t, k1_kolor(m->tekst2, 255), 0);
+    if (usb_nie & K1_DZW_USB_NIE_GRA)
+        k1_tekst(o, K1_CZ_MALA, TRESC_X, seg_y() + 44, dopisek(), k1_kolor(m->tekst3, 255), 0);
 }
 
 void dzwiek_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
@@ -82,8 +100,7 @@ void dzwiek_rysuj(struct k1_obraz *o, const struct k1_motyw *m)
     }
     k1_tekst(o, K1_CZ_MALA, TRESC_X, DZW_Y + 14, T("Wyjście"), k1_kolor(m->tekst2, 255), 0);
     k1_tekst(o, K1_CZ_TEKST_MOCNA, TRESC_X, DZW_Y + 38, k1_t(k1_dzw_wyjscie_nazwa(dz.wyjscie)), k1_kolor(m->tekst, 255), 0);
-    k1_tekst(o, K1_CZ_MALA, TRESC_X + 120, DZW_Y + 38, T("Słuchawki przejmują dźwięk same po podłączeniu."),
-             k1_kolor(m->tekst3, 255), 0);
+    k1_tekst(o, K1_CZ_MALA, TRESC_X + 120, DZW_Y + 38, dopisek(), k1_kolor(usb_nie ? m->tekst2 : m->tekst3, 255), 0);
     k1_zaokraglony(o, (float)TRESC_X, (float)WIERSZ_Y, 36, 36, 18,
                    k1_kolor(dz.wyciszone ? m->akcent : hover == C_WYCISZ ? m->najechanie : m->pole, 255));
     if (!dz.wyciszone)

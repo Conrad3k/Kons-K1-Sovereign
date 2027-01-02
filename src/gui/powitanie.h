@@ -28,19 +28,20 @@ struct pw_komputer {
     int32_t pamiec_mib, bity, grafika;  /* K1_KOMP_*, K1_POSR_KARTA_* */
     int32_t dyski, dysk_gb;             /* the disks inside, the largest one */
     int n_kart, wifi;
-    int z_plyty;                        /* K1 started from the ISO: no images of zones, whatever the computer can */
+    int z_plyty;                        /* K1 no longer sees the disc it started from: no images of zones */
     char procesor[64], karta[K1_ZASOBY_KARTY_MAKS][64], siec[64]; /* "" unknown */
 };
-enum { PW_W_SPRAWDZAM, PW_W_TAK, PW_W_NIE, PW_W_WIRTUALIZACJA, PW_W_PLYTA }; /* what the step says first */
+enum { PW_W_SPRAWDZAM, PW_W_TAK, PW_W_NIE, PW_W_WIRTUALIZACJA, PW_W_PLYTA, PW_W_BEZ_UEFI }; /* what the step says first */
 
 struct pw_widok {
     int krok;
     int wybor[4]; /* the card chosen on each of the first steps (0 / 1); PW_KROK_KOMPUTER has none */
     struct pw_komputer komputer;
     int hover;
-    int nosnik;       /* K1_POWIT_*: a stick (the Instalator can copy it) or a disc */
+    int nosnik;       /* K1_POWIT_*: a stick or a disc */
+    int instaluje;    /* the Instalator can copy it: a stick, or a disc with the whole system (0.33.6, ADR 0136) */
     int trwale;       /* the medium keeps files and settings */
-    int na_dysku;     /* 0.28.5 (ADR 0106): this computer has a K1 already — anew, or that one */
+    int na_dysku;     /* 0.28.5 (ADR 0106): this computer has a K1 already — anew, or that one (from the disc: a restart) */
     float wejscie;    /* 0..1: the sign from the middle of the screen to the card, the card coming in */
     float tresc;      /* 0..1: the content of the step coming in */
     int kierunek;     /* from which side: 1 the right (forward), -1 the left (back), 0 in place */
@@ -66,7 +67,7 @@ int pw_komputer_werdykt(const struct pw_komputer *k);                     /* PW_
 void pw_komputer_rysuj(struct k1_obraz *o, const struct k1_motyw *m, const struct pw_komputer *k, int32_t x, int32_t y, int32_t w);
 
 /* powitanie.c */
-int powitanie_z_plyty(void);   /* K1 started from the ISO (a virtual machine): it has no images of zones */
+int powitanie_z_plyty(void);   /* K1 started from a disc it no longer sees: it has no images of zones */
 int powitanie_trwa(void);      /* the welcome screen shows: no bars, no icons, no other window of gui */
 void powitanie_start(void);    /* before the panels: what nadzorca says of the medium K1 started from */
 void powitanie_ukryj_panele(void); /* after the panels were made: only the desktop layer shows */

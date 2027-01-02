@@ -148,6 +148,8 @@
 "Ten komputer nie ma karty dźwiękowej." = "This computer has no sound card."
 "Wyjście" = "Output"
 "Słuchawki przejmują dźwięk same po podłączeniu." = "Headphones take over the sound when you plug them in."
+"Urządzenie USB nie gra w 48 kHz, stereo. K1 go nie używa." = "The USB device does not play 48 kHz stereo. K1 does not use it."
+"Mikrofon USB nie nagrywa w 48 kHz. K1 go nie używa." = "The USB microphone does not record in 48 kHz. K1 does not use it."
 "Zeruj" = "Reset"
 "Gra teraz: %s" = "Playing now: %s"
 "Zatrzymaj" = "Stop"
@@ -423,3 +425,13 @@
 "Wyłączone na start: treść widać na ekranie" = "Off at first: the text shows on the screen"
 "Gdy ta aplikacja jest otwarta" = "While this app is open"
 "K1 zawsze pokazuje, skąd jest powiadomienie, a treści nigdzie nie zapisuje." = "K1 always shows where a notification is from and never saves its text."
+"działa z płyty" = "running from a disc"
+", bez płyty" = ", without the disc"
+
+# Informacje: the devices K1 has no driver for
+"kamera" = "camera"
+"dźwięk" = "sound"
+"karta sieciowa" = "network card"
+"Bluetooth" = "Bluetooth"
+"kontroler dysków" = "disk controller"
+"czytnik kart" = "card reader"

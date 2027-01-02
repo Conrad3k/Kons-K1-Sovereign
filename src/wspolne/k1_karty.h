@@ -49,6 +49,7 @@ int k1_okno_obejmuje(const char *zasoby, unsigned long long a);
 /* A playback device of the sound class: pcmC<karta>D<urz>p. */
 struct k1_wezel_dzwieku {
     int karta, urz;
+    int usb; /* 1: a card from USB (headphones, a microphone, speakers), with the owner's consent */
 };
 
 /* The devices of the cards that are ready, moved to the front of `w`: how many. A card is ready when its controls are
@@ -57,7 +58,8 @@ struct k1_wezel_dzwieku {
  * starts every codec muted (sound/hda/common/codec.c, __snd_hda_add_vmaster). */
 int k1_dzwiek_gotowe(struct k1_wezel_dzwieku *w, int n, unsigned gotowe);
 
-/* The playback device for the sound service: the analog one (device 0) of the lowest card; with none, once `koniec`
+/* The playback device for the sound service: one from USB, the newest (the highest card), like headphones put into a jack;
+ * else the analog one (device 0) of the lowest card; with none, once `koniec`
  * (no other sound card is on its way), any — the lowest card, then device. Index into `w`, -1: none (yet). */
 int k1_karta_dzwieku(const struct k1_wezel_dzwieku *w, int n, int koniec);
 
@@ -68,7 +70,9 @@ int k1_dzwiek_karty_graficznej(unsigned producent);
 /* 0.20.17 (#15): the recording device (pcmC<karta>D<urz>c, `nagr`) for the microphone, next to the playback card
  * `karta` and every playback device `odtw`: the lowest one of a card that only records — a laptop's own digital
  * microphone on a processor's audio coprocessor (AMD ACP: the card "acp6x"), its codec card having just the headset jack;
- * else the lowest one of the playback card. Index into `nagr`, -1: none. */
+ * else the lowest one of the playback card. ADR 0138: before both the microphone of the USB card that plays (a headset),
+ * then the newest USB card that only records (a microphone on the desk). Last, when the card that plays has none (USB
+ * headphones without a microphone): the computer's other card. Index into `nagr`, -1: none. */
 int k1_mikrofon_dzwieku(const struct k1_wezel_dzwieku *nagr, int n, const struct k1_wezel_dzwieku *odtw, int m,
                         int karta);
 

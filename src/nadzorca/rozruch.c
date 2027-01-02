@@ -132,7 +132,7 @@ void obsluz_ekran(void)
 }
 
 /* 0.22.5: no picture BEZ_OBRAZU_S after the start (ekran never said EKRAN_OBRAZ) — the report goes once to an ordinary
- * FAT32 stick, if one is plugged in (never to a K1 stick: k1_pendrive_znajdz), so a black screen on new hardware can be
+ * FAT32 stick, if one is plugged in (never to a K1 stick: pendrive_spis), so a black screen on new hardware can be
  * read: the log and the hardware, as in the rescue mode. */
 #define BEZ_OBRAZU_S 90.0
 static void raport_bez_obrazu(void)

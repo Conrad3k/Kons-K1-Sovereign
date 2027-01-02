@@ -142,9 +142,10 @@ MANIFEST := src/wspolne/k1_manifest.c src/wspolne/k1_uklad.c $(MONOCYPHER)
 FAT32    := src/wspolne/k1_fat32.c
 # what nadzorca and the installer read from a K1-EFI partition (k1_efi.h)
 EFI      := $(MANIFEST) src/wspolne/k1_efi.c
-$(OBJ)/podpisz: narzedzia/podpisz.c narzedzia/klucz.c narzedzia/klucz.h $(MANIFEST) $(FAT32) $(NAGL) | $(OBJ)
+PLYTA    := src/wspolne/k1_plyta.c
+$(OBJ)/podpisz: narzedzia/podpisz.c narzedzia/klucz.c narzedzia/klucz.h $(MANIFEST) $(PLYTA) $(FAT32) $(NAGL) | $(OBJ)
 	$(CC_HOST) -std=c11 -O2 -D_GNU_SOURCE -Wall -Wextra -Werror -Isrc/wspolne -Isrc/zewnetrzne/monocypher \
-		-o $@ narzedzia/podpisz.c narzedzia/klucz.c $(MANIFEST) $(FAT32)
+		-o $@ narzedzia/podpisz.c narzedzia/klucz.c $(MANIFEST) $(PLYTA) $(FAT32)
 
 # 0.10.5 step 2 (ADR 0046): the release announcement and the update package — formats in src/wspolne/, the tool that
 # makes both at build time (narzedzia/wydanie.c; the signature in k1_ogloszenie_podpis.c)
@@ -207,10 +208,10 @@ $(OBJ)/ladowacz-symbole: src/ladowacz/main.c src/ladowacz/wywolania.h src/wspoln
 NADZORCA := $(sort $(wildcard src/nadzorca/*.c))
 # 0.10.9 step 4 (ADR 0050): the zone images outside the core (obraz_strefy.c)
 OBRAZ_STREFY := src/wspolne/k1_obraz_strefy.h src/wspolne/k1_verity.c src/wspolne/k1_verity.h # k1_obraz_strefy.c: USLUGI
-$(OBJ)/nadzorca-symbole: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_zwiad.c src/wspolne/k1_sklep_podpis.c $(EFI) $(GEN)/sb/k1_sb_cert.h $(GEN)/k1_klucz.h src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h src/wspolne/k1_usb_siec.c src/wspolne/k1_usb_siec.h src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_jasnosc.h src/wspolne/k1_energia.c src/wspolne/k1_energia.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(OBJ)
-	$(CC_K1) $(CFLAGS_K1) -DK1_CZAS_BUDOWY=$(CZAS_BUDOWY) -Isrc/zewnetrzne/monocypher -I$(GEN) -I$(GEN)/sb -o $@ $(NADZORCA) src/wspolne/k1_zwiad.c src/wspolne/k1_sklep_podpis.c $(EFI) \
+$(OBJ)/nadzorca-symbole: $(NADZORCA) $(wildcard src/nadzorca/*.h) $(OBRAZ_STREFY) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_nl.c src/wspolne/k1_nl.h src/wspolne/k1_zwiad.c $(PLYTA) src/wspolne/k1_sklep_podpis.c $(EFI) $(GEN)/sb/k1_sb_cert.h $(GEN)/k1_klucz.h src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h src/wspolne/k1_usb_siec.c src/wspolne/k1_usb_siec.h src/wspolne/k1_karty.c src/wspolne/k1_karty.h src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_jasnosc.h src/wspolne/k1_energia.c src/wspolne/k1_energia.h $(WSPOLNE) $(USLUGI) $(NAGL) | $(OBJ)
+	$(CC_K1) $(CFLAGS_K1) -DK1_CZAS_BUDOWY=$(CZAS_BUDOWY) -Isrc/zewnetrzne/monocypher -I$(GEN) -I$(GEN)/sb -o $@ $(NADZORCA) src/wspolne/k1_zwiad.c $(PLYTA) src/wspolne/k1_sklep_podpis.c $(EFI) \
 		$(filter %.c,$(OBRAZ_STREFY)) src/wspolne/k1_karta_pomiar.c src/wspolne/k1_sha256.c src/wspolne/k1_sha1.c src/wspolne/k1_nl.c \
-		src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_usb_siec.c src/wspolne/k1_karty.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_energia.c $(WSPOLNE) $(USLUGI) $(Z_SYMBOLAMI)
+		src/wspolne/k1_dzwiek.c src/wspolne/k1_tpm.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_usb_siec.c src/wspolne/k1_bez_ster.c src/wspolne/k1_karty.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c src/wspolne/k1_energia.c $(WSPOLNE) $(USLUGI) $(Z_SYMBOLAMI)
 
 # M5f (ADR 0018): the program that writes the disk, and its partition table (host test: test_gpt)
 # 0.9.0 step 3 (ADR 0038): start.c — the boot files swapped beside the old ones (host test: test_start)
@@ -272,8 +273,8 @@ $(BIN)/dzwiek: $(DZWIEK) $(wildcard src/dzwiek/*.h) $(WSPOLNE) $(USLUGI) $(NAGL)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(DZWIEK) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.31.0 (ADR 0122): reads for nadzorca what K1 did not make; both sides share k1_zwiad.c (the checks of its answers)
-$(BIN)/zwiadowca: src/zwiadowca/main.c src/wspolne/k1_gpt.c $(EFI) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
-	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/monocypher -o $@ src/zwiadowca/main.c src/wspolne/k1_gpt.c $(EFI) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
+$(BIN)/zwiadowca: src/zwiadowca/main.c src/wspolne/k1_gpt.c $(PLYTA) $(EFI) $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
+	$(CC_K1) $(CFLAGS_K1) -Isrc/zewnetrzne/monocypher -o $@ src/zwiadowca/main.c src/wspolne/k1_gpt.c $(PLYTA) $(EFI) $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 PISARZ := $(sort $(wildcard src/pisarz/*.c))
 $(BIN)/pisarz: $(PISARZ) $(ZAPIS) src/wspolne/k1_pendrive.c $(WSPOLNE) $(USLUGI) $(NAGL) | $(BIN)
@@ -364,12 +365,12 @@ $(BIN)/wejscie: src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/gesty.c sr
 	$(CC_K1) $(CFLAGS_K1) -o $@ src/wejscie/main.c src/wejscie/touchpad.c src/wejscie/gesty.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 # 0.10.0 (ADR 0042): the frame of the zones' windows (strefy.c) is drawn with przybornik's shapes, icons and text
-EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/gladzik.c src/ekran/rozped.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
+EKRAN := src/ekran/main.c src/ekran/scena.c src/ekran/cien.c src/ekran/okna.c src/ekran/powierzchnie.c src/ekran/wskaznik.c src/ekran/gladzik.c src/ekran/rozped.c src/ekran/drm.c src/ekran/tryby.c src/ekran/zapis.c \
          src/ekran/zdjecie.c src/ekran/zalegle.c src/ekran/strefy.c src/ekran/strefy_kolor.c src/wspolne/k1_ramka.c src/ekran/strefy_dzwiek.c src/ekran/strefy_pliki.c src/ekran/opis.c src/ekran/rozmiar.c \
          src/ekran/wylaczanie.c src/ekran/kurtyna.c src/ekran/sen_ekran.c src/ekran/sen_obraz.c src/ekran/pelny.c src/ekran/glosnosc.c src/ekran/jasnosc.c src/ekran/przeciaganie.c src/ekran/schowek.c src/ekran/pomiar.c src/ekran/strefa_bufor.c src/ekran/odczyt.c src/ekran/warstwa.c src/ekran/pas_warstwy.c src/ekran/zabezpieczenia.c src/ekran/skala.c src/ekran/klatki_stref.c src/ekran/animacje.c src/wspolne/k1_skaluj.c \
          src/wspolne/k1_pomiar.c src/wspolne/k1_skala_auto.c src/wspolne/k1_jasnosc.c
 EKRAN_PRZYB := src/przybornik/k1_rysuj.c src/przybornik/k1_tekst.c src/przybornik/k1_znaki.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_przeciaganie.c src/przybornik/k1_liczba.c src/przybornik/k1_wylaczanie.c src/przybornik/k1_opis_klient.c $(JEZYK) $(GEN)/k1_czcionki_dane.c
-$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/ruch.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/rozped.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h src/ekran/predkosc.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
+$(BIN)/ekran: $(EKRAN) src/ekran/ekran.h src/ekran/cien.h src/ekran/ruch.h src/ekran/sen_obraz.h src/ekran/tryby.h src/ekran/zalegle.h src/ekran/rozped.h src/ekran/odczyt.h src/ekran/pas_warstwy.h src/ekran/prost.h src/ekran/predkosc.h $(EKRAN_PRZYB) $(GRAFIKA) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
 	$(CC_K1) $(CFLAGS_K1) -o $@ $(EKRAN) $(EKRAN_PRZYB) src/grafika/k1_grafika.c src/grafika/k1_skala.c $(WSPOLNE) $(USLUGI) $(LDFLAGS_K1)
 
 $(BIN)/logowanie: $(wildcard src/logowanie/*.c src/logowanie/*.h) $(PRZYB) $(WSPOLNE) $(USLUGI) $(NAGL) $(NAGL_P) | $(BIN)
@@ -419,8 +420,8 @@ $(BIN) $(OBJ) $(GEN):
 $(OBJ)/test_cmdline: testy/host/test_cmdline.c src/wspolne/k1_cmdline.c src/wspolne/k1_cmdline.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_cmdline.c src/wspolne/k1_cmdline.c
 
-$(OBJ)/test_moduly: testy/host/test_moduly.c src/wspolne/k1_moduly.c src/wspolne/k1_moduly.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_moduly.c src/wspolne/k1_moduly.c
+$(OBJ)/test_moduly: testy/host/test_moduly.c src/wspolne/k1_moduly.c src/wspolne/k1_rodziny_kart.c $(NAGL) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_moduly.c src/wspolne/k1_moduly.c src/wspolne/k1_rodziny_kart.c
 
 $(OBJ)/test_zdarzenie: testy/host/test_zdarzenie.c src/wspolne/k1_zdarzenie.c src/wspolne/k1_zdarzenie.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_zdarzenie.c src/wspolne/k1_zdarzenie.c
@@ -448,6 +449,10 @@ $(OBJ)/test_sen_zasady: testy/host/test_sen_zasady.c src/nadzorca/sen_zasady.c s
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_sen_zasady.c src/nadzorca/sen_zasady.c
 $(OBJ)/test_sen_obraz: testy/host/test_sen_obraz.c src/ekran/sen_obraz.c src/ekran/sen_obraz.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_sen_obraz.c src/ekran/sen_obraz.c
+$(OBJ)/test_pamiec_przebieg: testy/host/test_pamiec_przebieg.c src/nadzorca/pamiec_stref.c src/nadzorca/pamiec_stref.h testy/host/k1_test_host.h src/wspolne/k1_uslugi.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_pamiec_przebieg.c src/nadzorca/pamiec_stref.c
+$(OBJ)/test_pamiec_starty: testy/host/test_pamiec_starty.c src/nadzorca/pamiec_stref.c src/nadzorca/pamiec_stref.h testy/host/k1_test_host.h src/wspolne/k1_uslugi.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_pamiec_starty.c src/nadzorca/pamiec_stref.c
 $(OBJ)/test_pamiec_stref: testy/host/test_pamiec_stref.c src/nadzorca/pamiec_stref.c src/nadzorca/pamiec_stref.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/nadzorca -o $@ testy/host/test_pamiec_stref.c src/nadzorca/pamiec_stref.c
 # 0.10.1 step 1 (S3): why a zone ended — the VMM's status and its sandbox's memory events
@@ -502,8 +507,8 @@ $(OBJ)/test_przestrzen: testy/host/test_przestrzen.c src/wspolne/k1_korektor.c s
 $(OBJ)/test_raport: testy/host/test_raport.c src/instalator/raport.c src/instalator/raport.h $(CZYTNIK_FAT) $(DOK_C) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -o $@ testy/host/test_raport.c src/instalator/raport.c $(CZYTNIK_FAT) $(DOK_C)
 # 0.32.3 (ADR 0130): network cards on USB — without a driver, a "driver CD", which Wi-Fi card K1 uses
-$(OBJ)/test_usb_siec: testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c src/wspolne/k1_usb_siec.h src/wspolne/k1_siec.h testy/host/k1_test_host.h | $(OBJ)
-	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c
+$(OBJ)/test_usb_siec: testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c src/wspolne/k1_bez_ster.c src/wspolne/k1_bez_ster.h src/wspolne/k1_usb_siec.h src/wspolne/k1_siec.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_usb_siec.c src/wspolne/k1_usb_siec.c src/wspolne/k1_bez_ster.c
 # 0.13.0 step 5 (ADR 0060): an input device in sysfs — what it is, on USB, its mark
 $(OBJ)/test_urz_wejscia: testy/host/test_urz_wejscia.c src/wspolne/k1_urz_wejscia.c src/wspolne/k1_urz_wejscia.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_urz_wejscia.c src/wspolne/k1_urz_wejscia.c
@@ -600,13 +605,13 @@ $(OBJ)/podglad_startu: testy/host/podglad_startu.c src/strefa/ekran_startu.c src
 
 # 0.14.8 step 1 (D2): the Instalator window with the map, as the window draws it (test-wzorce compares it)
 INST_OKNO := src/aplikacje/instalacja/ekrany.c src/aplikacje/instalacja/uklad.c src/aplikacje/instalacja/mapa_dysku.c src/aplikacje/instalacja/obok.c \
-             src/aplikacje/instalacja/ocena.c
+             src/aplikacje/instalacja/ocena.c src/aplikacje/instalacja/awaria.c src/przybornik/k1_raport_opis.c
 $(OBJ)/podglad_instalatora: testy/host/podglad_instalatora.c $(INST_OKNO) src/aplikacje/instalacja/instalacja.h \
-		src/przybornik/k1_rysuj.c src/przybornik/k1_tekst.c src/przybornik/k1_znaki.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c $(GRAFIKA) $(NAGL_P) \
-		$(JEZYK) $(GEN)/k1_czcionki_dane.c | $(OBJ)
+		src/przybornik/k1_rysuj.c src/przybornik/k1_tekst.c src/przybornik/k1_znaki.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/przybornik/k1_menu.c $(GRAFIKA) $(NAGL_P) \
+		$(JEZYK) $(GEN)/k1_czcionki_dane.c src/wspolne/k1_log.c src/wspolne/k1_uslugi.c $(KOMUNIKAT) $(DOK_C) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -Isrc/grafika -Isrc/przybornik -Isrc/aplikacje/instalacja -I$(GEN) -o $@ \
 		testy/host/podglad_instalatora.c $(INST_OKNO) src/przybornik/k1_rysuj.c src/przybornik/k1_tekst.c src/przybornik/k1_znaki.c src/przybornik/k1_ikony.c src/przybornik/k1_okno.c \
-		src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(JEZYK) $(GEN)/k1_czcionki_dane.c -lm
+		src/przybornik/k1_wycinek.c src/przybornik/k1_przewijane.c src/przybornik/k1_menu.c src/grafika/k1_grafika.c src/grafika/k1_skala.c $(JEZYK) $(GEN)/k1_czcionki_dane.c src/wspolne/k1_log.c src/wspolne/k1_uslugi.c $(KOMUNIKAT) $(DOK_C) -lm
 
 # 0.28.0 (#114, ADR 0101): the welcome screen of a start from a stick, as gui draws it (test-wzorce compares it)
 POWITANIE := src/gui/powitanie_rys.c src/gui/powitanie_komp.c src/aplikacje/zasoby/modele.c
@@ -653,6 +658,9 @@ $(OBJ)/pomiar_magazynu: testy/host/pomiar_magazynu.c $(MAGAZYN) src/skarbiec/mag
 # 0.27.0 (ADR 0099): the vault's vector cipher against Monocypher; rows of pixels against the formula for one pixel
 $(OBJ)/test_szyfr: testy/host/test_szyfr.c src/skarbiec/szyfr.c src/skarbiec/szyfr.h $(MONOCYPHER) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/skarbiec -Isrc/zewnetrzne/monocypher -o $@ testy/host/test_szyfr.c src/skarbiec/szyfr.c $(MONOCYPHER)
+$(OBJ)/test_cien: testy/host/test_cien.c src/ekran/cien.c src/ekran/cien.h src/ekran/prost.h src/ekran/ruch.h $(HOST_PRZYB) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Isrc/ekran -o $@ testy/host/test_cien.c src/ekran/cien.c $(HOST_PRZYB) -lm
+
 $(OBJ)/test_nakladanie: testy/host/test_nakladanie.c $(GRAFIKA) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -o $@ testy/host/test_nakladanie.c src/grafika/k1_grafika.c src/grafika/k1_skala.c -lm
 $(OBJ)/test_odcinki: testy/host/test_odcinki.c testy/host/k1_ram_dysk.h $(MAGAZYN) src/skarbiec/magazyn.h src/skarbiec/magazyn_wew.h | $(OBJ)
@@ -699,9 +707,12 @@ $(OBJ)/test_gpt_obok: testy/host/test_gpt_obok.c $(GPT_OBOK) $(wildcard src/inst
 		testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/instalator -o $@ testy/host/test_gpt_obok.c $(GPT_OBOK)
 # 0.31.0 (ADR 0122): nadzorca's checks of what zwiadowca read for it
-ZWIAD := src/wspolne/k1_zwiad.c src/wspolne/k1_efi_wpis.c src/wspolne/k1_gpt.c $(EFI)
+ZWIAD := src/wspolne/k1_zwiad.c $(PLYTA) src/wspolne/k1_efi_wpis.c src/wspolne/k1_gpt.c $(EFI)
 $(OBJ)/test_zwiad: testy/host/test_zwiad.c $(ZWIAD) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/zewnetrzne/monocypher -o $@ testy/host/test_zwiad.c $(ZWIAD)
+# 0.33.6 (ADR 0136): the block of K1's disc
+$(OBJ)/test_plyta: testy/host/test_plyta.c $(PLYTA) src/wspolne/k1_plyta.h $(MONOCYPHER) testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/zewnetrzne/monocypher -o $@ testy/host/test_plyta.c $(PLYTA) $(MONOCYPHER)
 $(OBJ)/test_efi_wpis: testy/host/test_efi_wpis.c src/wspolne/k1_efi_wpis.c src/wspolne/k1_efi_wpis.h testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Isrc/wspolne -o $@ testy/host/test_efi_wpis.c src/wspolne/k1_efi_wpis.c
 $(OBJ)/test_instalator: testy/host/test_instalator.c src/wspolne/k1_gpt.c src/nadzorca/dyski.c src/nadzorca/dyski.h \
@@ -853,14 +864,20 @@ $(OBJ)/test_sklep: testy/host/test_sklep.c $(SKLEP) src/wspolne/k1_sklep_podpis.
 $(OBJ)/test_paczka: testy/host/test_paczka.c src/wspolne/k1_paczka.c $(MANIFEST) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/zewnetrzne/monocypher -o $@ testy/host/test_paczka.c src/wspolne/k1_paczka.c $(MANIFEST)
 
+# 0.33.6 (ADR 0135): the copy onto a failing disk
+$(OBJ)/test_zapis_dysku: testy/host/test_zapis_dysku.c src/instalator/zapis.c src/instalator/zapis.h testy/host/k1_test_host.h | $(OBJ)
+	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/instalator -Isrc/zewnetrzne/monocypher -o $@ testy/host/test_zapis_dysku.c \
+		src/instalator/zapis.c src/zewnetrzne/monocypher/monocypher.c
+
 # the writing program's modes for updates through the network, signed with a test key (its header made here)
 KLUCZ_TESTU := AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=
 $(OBJ)/klucz-testu/k1_klucz.h: $(OBJ)/podpisz
 	mkdir -p $(@D) && K1_KLUCZ_PODPISU=$(KLUCZ_TESTU) $(OBJ)/podpisz klucz-publiczny > $@
-$(OBJ)/test_siec_instalatora: testy/host/test_siec_instalatora.c src/instalator/siec.c src/instalator/siec_instaluj.c \
-		src/instalator/start.c $(wildcard src/instalator/*.h) $(PACZKA) $(EFI) $(FAT32) $(OBJ)/klucz-testu/k1_klucz.h $(NAGL) | $(OBJ)
+SIEC_INST := src/instalator/siec.c src/instalator/siec_instaluj.c src/instalator/start.c src/instalator/system.c src/instalator/urzadzenia.c \
+             src/instalator/zapis.c src/instalator/zrodlo.c src/wspolne/k1_okno_zapisu.c
+$(OBJ)/test_siec_instalatora: testy/host/test_siec_instalatora.c $(SIEC_INST) $(wildcard src/instalator/*.h) $(PACZKA) $(EFI) $(FAT32) $(OBJ)/klucz-testu/k1_klucz.h $(NAGL) | $(OBJ)
 	$(CC_HOST) $(CFLAGS_HOST) -Wno-conversion -Isrc/instalator -Isrc/zewnetrzne/monocypher -I$(OBJ)/klucz-testu -o $@ \
-		testy/host/test_siec_instalatora.c src/instalator/siec.c src/instalator/siec_instaluj.c src/instalator/start.c \
+		testy/host/test_siec_instalatora.c $(SIEC_INST) \
 		$(PACZKA) $(OGLOSZENIE) $(SKLEP) $(EFI) $(FAT32) $(KOMUNIKAT) $(DOK_C) src/wspolne/k1_kanal.c src/wspolne/k1_log.c
 
 $(OBJ)/test_efi: testy/host/test_efi.c $(EFI) $(NAGL) testy/host/k1_test_host.h | $(OBJ)
@@ -979,13 +996,13 @@ $(addprefix $(OBJ)/,test_bat_arch test_bateria test_cmdline test_efi test_instal
 # took most of test-m1's time); `-O` keeps the output of each one together. The slow ones come first, so they start
 # first. A plain test (no arguments, no files): its name in TESTY_HOST. One that needs files: its own rule below,
 # named host-<name>, and the name in TESTY_HOST_PLIKI.
-TESTY_HOST := test_nl test_szyfr test_nakladanie test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_aplikacja_spis test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
+TESTY_HOST := test_nl test_zapis_dysku test_szyfr test_nakladanie test_cien test_gpu_potok test_udp_strefy test_udp_port test_pakiety test_rozpakuj test_aplikacja_spis test_przekaznik_http test_gpu_most test_va_strefy test_ogloszenie test_sklep test_paczka test_odcinki test_odcinki_pelny test_dokumenty test_indeks test_wpa test_krypto test_virtio test_blk test_blk_watki \
 	test_strefa_start test_strefa_czasu test_bluetooth_formaty test_bluetooth_hid test_bluetooth_dzwiek test_wifi_polacz test_wifi test_siec test_czas test_zalegle test_rozped test_predkosc test_odczyt test_pas_warstwy test_rysowanie test_przewijane test_skarb_zalegle test_notatki \
 	test_rozmieszczenie test_kalkulator test_podglad test_muzyka_aplikacja test_manifest test_efi test_sha256 test_bat_arch test_odbior \
 	test_uevent test_linia_jadra test_cmdline test_moduly test_log test_bateria test_zdarzenie test_komunikat test_przybornik test_znaki test_pasek_strefy test_klient_start test_menu test_lista \
-	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_sen_zasady test_sen_obraz test_czas_goscia test_id_maszyny test_od_nowa test_linki test_aplikacja_ustawienia test_dysk_rosnie test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
+	test_przeciaganie test_lacznik test_lacze_lacznika test_touchpad test_dysk_strefy test_sesje test_powod_strefy test_pamiec_stref test_pamiec_przebieg test_pamiec_starty test_sen_zasady test_sen_obraz test_czas_goscia test_id_maszyny test_od_nowa test_linki test_aplikacja_ustawienia test_dysk_rosnie test_inst_prawa test_balon test_tlo test_edid test_sygnal test_pliki_strefy test_pliki_do test_strefy_do test_schowek test_powiad test_powiad_lista test_strefa_powiad test_libnotify test_agent_foldery test_agent_okno test_modul_gtk test_palce test_zawartosc \
 	test_opis test_obraz_strefy test_filtr test_filmy test_posrednik test_karta_pomiar test_siec_pomiar test_pomiar test_dzwiek test_mikrofon test_virtio_dzwiek test_dzw_tor test_korektor test_przestrzen test_stopka test_tpm test_skala_auto test_jasnosc test_jezyk test_jezyk_strefy test_aplikacja_pliki test_urz_wejscia test_usb_siec test_karty test_modele test_posrednik_i915 test_posrednik_amdgpu test_rodziny_kart test_plot test_ramka test_energia test_energia_plan test_tryby
-TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis test_zwiad podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
+TESTY_HOST_PLIKI := test_gpt test_gpt_obok test_efi_wpis test_zwiad test_plyta podglad_instalatora test_drzewo test_siec_instalatora test_dekoder test_muzyka test_fat test_wolumin test_zapis test_raport test_start test_uklad test_instalator podglad_grafiki \
 	podglad_wylaczania podglad_powitania podglad_startu test_harness test_wydania test_synchronizacja test_latki_jadra test_katalog_sklepu test_aplikacje_sklepu
 
 # notatki_w_plikach and magazyn_testowy are not run here: scripts/test-*.sh use them
@@ -1135,13 +1152,13 @@ host-podglad_grafiki: $(OBJ)/podglad_grafiki
 # inputs up to FUZZ_DL_<name> bytes. A new one: its .c file and these two lines.
 FUZZ := cmdline moduly zdarzenie komunikat magazyn uevent bat_arch manifest uklad rozmieszczenie dokument fat pendrive dekoder fat32 dhcp sntp wifi eapol virtq \
         lacznik balon opis ogloszenie paczka vsock filmy posrednik_i915 posrednik_amdgpu gpu_most pliki_strefy schowek powiad dzwiek mikrofon virtio_dzwiek korektor przestrzen stopka tpm raport \
-        va_strefy drzewo sklep rozpakuj aplikacja_spis przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka wolumin zapis zwiad bluetooth
+        va_strefy drzewo sklep rozpakuj aplikacja_spis przekaznik_http udp_strefy pakiety gpt efi_wpis muzyka wolumin zapis zwiad plyta bluetooth
 FUZZ_ZR_bluetooth := $(BT_FORMATY) src/wspolne/k1_wifi.c
 FUZZ_DL_bluetooth := 6000
 FUZZ_I_bluetooth  := -Isrc/bluetooth
 FUZZ_ZR_cmdline   := src/wspolne/k1_cmdline.c
 FUZZ_DL_cmdline   := 8192
-FUZZ_ZR_moduly    := src/wspolne/k1_moduly.c
+FUZZ_ZR_moduly    := src/wspolne/k1_moduly.c src/wspolne/k1_rodziny_kart.c
 FUZZ_DL_moduly    := 16384
 FUZZ_ZR_zdarzenie := src/wspolne/k1_zdarzenie.c
 FUZZ_DL_zdarzenie := 64
@@ -1250,6 +1267,8 @@ FUZZ_ZR_efi_wpis  := src/wspolne/k1_efi_wpis.c
 FUZZ_DL_efi_wpis  := 1024
 FUZZ_ZR_zwiad     := $(ZWIAD)
 FUZZ_DL_zwiad     := 9000
+FUZZ_ZR_plyta     := $(PLYTA) $(MONOCYPHER)
+FUZZ_DL_plyta     := 520
 # 0.17.5 (ADR 0084): a music file — its description, its record, its first seconds decoded and changed to 48 kHz
 FUZZ_ZR_muzyka    := src/dekoder_muzyki/opis.c src/dekoder_muzyki/tagi.c src/wspolne/k1_przelicz.c \
                      src/dekoder_muzyki/biblioteki.c src/wspolne/k1_muzyka.c $(DOK_C) src/wspolne/k1_uslugi.c

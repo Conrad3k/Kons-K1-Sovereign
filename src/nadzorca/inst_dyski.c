@@ -1,6 +1,7 @@
 /* K1 nadzorca — what the Instalator's list of disks needs besides sysfs (0.28.0, ADR 0102). Part of nadzorca (see main.c).
  *  - two K1 sticks at once: the one to copy is a stick with this very release (the same system on both is the same
  *    copy); only when neither has it the window asks to unplug one;
+ *  - no such stick, but K1's disc (the ISO: plyta.c, ADR 0136): that one;
  *  - no disk at all, but a storage controller in RAID mode (Intel RST: the disk hides behind it; ADR 0129: the kernel also
  *    counts the NVMe disks it sees hidden behind a SATA controller): the window says what to change in the firmware's settings;
  *  - a disk or a stick plugged in or taken away: the window asks for the list again (INST_ZMIANA). */
@@ -12,16 +13,26 @@
 static double zmiana_o;
 static uint64_t znak; /* the disks the window knows (k1_dyski_znak) */
 
-/* Whether K1-EFI `nazwa` starts this very release. */
-static int ma_te_wersje(const char *nazwa)
+/* Whether K1-EFI `nazwa` starts this very release (on a disc nothing is ever written: the slot it offers). */
+static int ma_te_wersje(const char *nazwa, int plyta)
 {
     struct k1_efi e;
     int fd, nr;
     if (k1efi_otworz(nazwa, 0, &e, &fd) != 0)
         return 0;
     close(fd);
-    nr = k1_slot_nr(e.env.start);
+    nr = plyta ? e.dziala : k1_slot_nr(e.env.start);
     return nr >= 0 && rozruch_to_wydanie(&e.slot[nr]);
+}
+
+/* 0.33.6 (ADR 0136): K1's disc when no stick has a K1, or none has this release and the disc does (K1 runs from it). */
+static void moze_plyta(struct k1_dyski *l)
+{
+    const char *p = l->zrodel == 1 && ma_te_wersje(l->zrodlo, 0) ? NULL : plyta_wezel();
+    if (p == NULL || (l->zrodel > 0 && !ma_te_wersje(p, 1)))
+        return;
+    snprintf(l->zrodlo, sizeof l->zrodlo, "%s", p);
+    l->zrodel = 1;
 }
 
 int inst_skanuj(struct k1_dyski *l)
@@ -29,11 +40,12 @@ int inst_skanuj(struct k1_dyski *l)
     if (k1_dyski_skanuj(SYS, l) != 0)
         return -1;
     for (int i = 0; l->zrodel > 1 && i < l->zrodel && i < K1_ZRODLA_MAKS; i++)
-        if (ma_te_wersje(l->zrodla[i])) {
+        if (ma_te_wersje(l->zrodla[i], 0)) {
             snprintf(l->zrodlo, sizeof l->zrodlo, "%s", l->zrodla[i]);
             k1_log(TAG, "instalator: pendrive'y z K1: %d — kopiowany będzie %s (ta wersja)", l->zrodel, l->zrodlo);
             l->zrodel = 1;
         }
+    moze_plyta(l);
     return 0;
 }
 
@@ -54,6 +66,14 @@ int inst_kontroler_raid(void)
     if (d != NULL)
         closedir(d);
     return jest;
+}
+
+/* The ISO starts through a plain BIOS too (a virtual machine with EFI off), the disk K1 is installed on does not: its room
+ * would be wiped for a system nobody can start. The kernel of the tests, started without k1.efi, is no such start. */
+int inst_bez_uefi(void)
+{
+    struct stat st;
+    return stat(SYS "/firmware/efi", &st) != 0 && rdzen_wbudowany();
 }
 
 void inst_dyski_znane(void)

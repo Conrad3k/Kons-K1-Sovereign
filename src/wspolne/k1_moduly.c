@@ -1,6 +1,8 @@
 /* K1 — binary kernel module index parser, glob matcher, and dependency planner (k1_moduly.h). */
 #include "k1_moduly.h"
 
+#include "k1_rodziny_kart.h"
+
 #include <string.h>
 
 static int napis_ok(const char *tekst, uint32_t bajty, uint32_t off)
@@ -210,15 +212,24 @@ static int prefix_pasuje(const char *w, const char *alias)
     return 1;
 }
 
+/* A driver of graphics cards K1 only draws the screen with: of no use on a second card. */
+static int tylko_pierwszej_karty(const char *nazwa)
+{
+    const struct k1_rodzina_kart *r = k1_rodzina_sterownika(nazwa);
+    return r->nr != 0 && !r->most;
+}
+
 unsigned k1_moduly_dopasuj(const struct k1_mod_indeks *idx, const char *alias, uint32_t *out, unsigned ile, unsigned maks)
 {
-    if (idx == NULL || alias == NULL || alias[0] == '\0' || out == NULL || ile >= maks)
+    int druga = alias != NULL && alias[0] == K1_LAD_DRUGA;
+    if (idx == NULL || alias == NULL || alias[druga] == '\0' || out == NULL || ile >= maks)
         return ile;
+    alias += druga;
     for (uint32_t i = 0; i < idx->n_wzorcow && ile < maks; i++) {
         const char *w = idx->tekst + idx->wzorce[i].wzorzec_off;
         uint32_t m = idx->wzorce[i].modul;
         unsigned j;
-        if (!prefix_pasuje(w, alias) || !k1_moduly_wzorzec(w, alias))
+        if (!prefix_pasuje(w, alias) || !k1_moduly_wzorzec(w, alias) || (druga && tylko_pierwszej_karty(k1_moduly_nazwa(idx, m))))
             continue;
         for (j = 0; j < ile && out[j] != m; j++)
             ;

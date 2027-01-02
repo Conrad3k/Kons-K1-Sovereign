@@ -35,7 +35,7 @@ PO_WYWOLANIU = ("rax", "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11")  # 
 # the readers of data K1 did not make (0.31.0, ADR 0122) — only zwiadowca, siec and the writing program call them
 OBCE_DANE = {"nadzorca": frozenset(["k1_efi_czytaj", "k1_uklad_czytaj", "k1_grubenv_czytaj", "k1_manifest_czytaj",
                                     "k1_manifest_sprawdz_podpis",
-                                    "k1_gpt_powieksz", "k1_gpt_czytaj", "k1_efi_wpis_czytaj", "k1_wifi_z_jadra",
+                                    "k1_gpt_powieksz", "k1_plyta_czytaj", "k1_gpt_czytaj", "k1_efi_wpis_czytaj", "k1_wifi_z_jadra",
                                     "k1_wifi_opis_czytaj", "k1_wolumin_otworz", "k1_fat_otworz"])}
 NAJWIECEJ = 8  # different constants kept for one register at one place
 

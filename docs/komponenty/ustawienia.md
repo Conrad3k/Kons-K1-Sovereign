@@ -136,7 +136,8 @@ Ustawienia są klientem sterującym usługi dźwięku, jak gui (`k1_dzwiek_klien
 usługi; głośność zapamiętuje gui.
 - **„Głośność”:** wyjście, które gra (Głośniki albo Słuchawki — wybiera się samo), „Wycisz”, suwak, „Odtwórz próbę”. Pod kreską
   **mikrofon** (`mikrofon.c`, ADR 0065): źródło, „Wycisz mikrofon”, „Poziom mikrofonu” i „Powiedz coś” z paskiem poziomu — sam
-  poziom, nigdy dźwięk; próba kończy się drugim kliknięciem, zmianą sekcji albo zamknięciem okna.
+  poziom, nigdy dźwięk; próba kończy się drugim kliknięciem, zmianą sekcji albo zamknięciem okna. Pod wyjściem zdanie „Słuchawki przejmują
+  dźwięk same…”; gdy podłączona karta USB nie przyjmuje dźwięku K1, zamiast niego stoi powód (`DZWIEK_USB`).
 - **„Korektor”** (`korektor.c`): osobno głośniki i słuchawki, gotowe ustawienia jako kafelki, dziesięć pasm 31 Hz–16 kHz po 0,5 dB
   (`DZWIEK_KOREKTOR`).
 - **„Kons Spatial Audio”** (`przestrzen.c`, `scena.c`): scena z góry — głowa w środku, pasma jako łuki do przeciągania (kierunek,
@@ -156,6 +157,8 @@ usługi; głośność zapamiętuje gui.
 - Log „aktualizacje: <stan> (dysk: X, pendrive: Y); przycisk x,y”.
 
 ## Informacje
-Wizytówka: wersja, ekran, jądro (`K1_JADRO`), gdzie są dane, „Strefy”. Przycisk **„Zapisz raport na pendrive”** (ADR 0059) daje ten sam
+Wizytówka: wersja, ekran, jądro (`K1_JADRO`), gdzie są dane, „Strefy”. Wiersz **„Bez sterownika”** jest tylko wtedy, gdy K1 nie ma
+sterownika do urządzenia, którego użytkownik mógłby szukać (kamera, dźwięk, karta sieciowa…; `SPRZET_BRAK` a — rodzaje `K1_BRAK_*`, b — ile;
+`sprzet_brak.c`, ADR 0138); numery urządzeń są w raporcie. Przycisk **„Zapisz raport na pendrive”** (ADR 0059) daje ten sam
 raport co tryb ratunkowy: `INST_START` a = `K1_INST_RAPORT`, wynik słowami z `k1_raport_opis`. Wydanie nic nie pisze na port
 szeregowy, więc raport to sposób na zgłoszenie błędu.

@@ -232,6 +232,25 @@ int k1_dzw_gniazdo_sluchawek(const char *nazwa)
     return koniec && strstr(nazwa, "Headphone") != NULL && strstr(nazwa, "Mic") == NULL;
 }
 
+static int konczy_sie(const char *nazwa, const char *koniec)
+{
+    size_t n = strlen(nazwa), nk = strlen(koniec);
+    return n >= nk && strcmp(nazwa + n - nk, koniec) == 0;
+}
+
+int k1_dzw_kontrolka_usb(const char *nazwa, int glosnosc)
+{
+    static const char *const podsluch[] = { "Mic", "Line In", "Input", "Sidetone" }; /* what comes in, heard in the headphones */
+    if (konczy_sie(nazwa, glosnosc ? "Capture Volume" : "Capture Switch"))
+        return 1;
+    if (!konczy_sie(nazwa, glosnosc ? "Playback Volume" : "Playback Switch"))
+        return 0;
+    for (size_t i = 0; i < sizeof podsluch / sizeof podsluch[0]; i++)
+        if (strstr(nazwa, podsluch[i]) != NULL)
+            return 0;
+    return 1;
+}
+
 int k1_dzw_gniazdo_mikrofonu(const char *nazwa)
 {
     size_t n = strlen(nazwa), nj = strlen(" Jack");
