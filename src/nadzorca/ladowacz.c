@@ -170,12 +170,14 @@ static void skanuj_kat(const char *sciezka, int glebokosc, struct paczka *gpu, s
     closedir(d);
 }
 
-/* Every device of the computer into the queue: graphics, the rest, sound. */
+/* Every device of the computer into the queue: graphics, the rest, sound. What the kernel said of new devices up to now is
+ * in it; what it says from now on is new again (lad_zalegle) — USB finds its devices while K1 starts. */
 static void skanuj(void)
 {
     static struct paczka gpu, reszta, audio;
     const struct paczka *kolej[3] = { &gpu, &reszta, &audio };
     gpu.dl = reszta.dl = audio.dl = 0;
+    lad_zalegle = 0;
     kol.skanuj_o = 0;
     skanuj_kat(SYS "/devices", 0, &gpu, &reszta, &audio);
     for (int i = 0; i < 3; i++)
@@ -378,7 +380,7 @@ void ladowacz_start(void)
     if (pracuje())
         k1_log(TAG, "sterowniki: ładowanie trwa dłużej niż %.0f s — usługi ruszają, reszta obok nich", START_S);
     else
-        lad_zalegle = kol.poczatek = 0; /* what the kernel said of new devices meanwhile was looked at */
+        kol.poczatek = 0; /* a device the kernel found after the last look: at the desktop (ladowacz_odblokowano) */
     zaladuj_testowe();
     k1_log(TAG, "sterowniki: załadowano %d modułów", kol.razem);
     kol.swieze = kol.zgloszone = kol.nowe = 0;
@@ -406,6 +408,22 @@ void ladowacz_modalias(const char *alias)
     paczka_dodaj(&kol.p, alias, strlen(alias));
 }
 
+/* What waited is looked for now — unless the lock or the login screen is there. */
+static void zalegle(const char *powod)
+{
+    if (lad_kanal < 0 || !lad_zalegle || ladowacz_wstrzymane())
+        return;
+    lad_zalegle = 0;
+    kol.przebiegi = 2;
+    kol.powod = powod;
+    kol.skanuj_o = k1_teraz();
+}
+
+void ladowacz_odblokowano(void)
+{
+    zalegle("po odblokowaniu");
+}
+
 /* Every turn of the main loop: what comes next, a line in the log when a round is over, those who look for devices told. */
 void ladowacz_okresowe(void)
 {
@@ -413,6 +431,10 @@ void ladowacz_okresowe(void)
     int wolno;
     if (lad_kanal < 0)
         return;
+    if (uevent_zalegle) { /* the kernel said more than its queue holds (a dock with many devices): which ones is not known */
+        lad_zalegle = 1;
+        zalegle("przegląd wszystkich urządzeń");
+    }
     if (kol.czeka && !kol.dlugo && t - kol.od > DLUGO_S) {
         kol.dlugo = 1;
         k1_log(TAG, "sterowniki: ładowacz pracuje już %.0f s nad jedną paczką — K1 działa dalej", DLUGO_S);
@@ -439,16 +461,6 @@ void ladowacz_okresowe(void)
 double ladowacz_kiedy(void)
 {
     return lad_kanal >= 0 && !kol.czeka ? kol.skanuj_o : -1;
-}
-
-void ladowacz_odblokowano(void)
-{
-    if (lad_kanal < 0 || !lad_zalegle || ladowacz_wstrzymane())
-        return;
-    lad_zalegle = 0;
-    kol.przebiegi = 2;
-    kol.powod = "po odblokowaniu";
-    kol.skanuj_o = k1_teraz();
 }
 
 int ladowacz_koniec(pid_t pid, int status)
