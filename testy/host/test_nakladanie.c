@@ -68,6 +68,31 @@ static void t_wiersze(void)
 }
 
 /* The two functions of the screen: cut to the picture and to the clip, the top byte of an opaque pixel as each wants. */
+/* 0.33.8: one colour (a panel's inside) and black with an opacity for each pixel (a shadow), at every length. */
+static void t_kolor_i_cien(void)
+{
+    uint32_t d[80], e[80], w[80], v[80];
+    uint8_t al[80];
+    unsigned ziarno = 9;
+    unsigned long zle = 0;
+    for (int proba = 0; proba < 40000; proba++) {
+        int od = rand_r(&ziarno) % 8, n = rand_r(&ziarno) % 64;
+        uint32_t a = (uint32_t)proba % 256, c = a << 24 | ((uint32_t)rand_r(&ziarno) % (a + 1)) << 16 |
+                                                ((uint32_t)rand_r(&ziarno) % (a + 1)) << 8 | (uint32_t)rand_r(&ziarno) % (a + 1);
+        for (int i = 0; i < 80; i++) {
+            int jest = i >= od && i < od + n;
+            al[i] = (uint8_t)(rand_r(&ziarno) % 3 ? rand_r(&ziarno) % 256 : 0);
+            d[i] = e[i] = (uint32_t)rand_r(&ziarno) * 3u;
+            w[i] = jest ? wzor(d[i], c, 0xff000000u) : d[i];
+            v[i] = jest ? (al[i] == 255 ? 0xff000000u : wzor(e[i], (uint32_t)al[i] << 24, 0)) : e[i];
+        }
+        k1_naloz_kolor(d + od, c, n);
+        k1_naloz_cien(e + od, al + od, n);
+        zle += memcmp(d, w, sizeof d) != 0 || memcmp(e, v, sizeof e) != 0;
+    }
+    EXPECT(zle == 0);
+}
+
 static void t_funkcje(void)
 {
     uint32_t tlo[8 * 6], okno[4 * 4];
@@ -90,6 +115,7 @@ int main(void)
 {
     t_wszystkie();
     t_wiersze();
+    t_kolor_i_cien();
     t_funkcje();
     return K1_TEST_KONIEC("test_nakladanie");
 }

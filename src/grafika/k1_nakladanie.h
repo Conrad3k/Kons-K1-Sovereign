@@ -55,4 +55,53 @@ static inline void k1_naloz_wiersz(uint32_t *d, const uint32_t *s, int64_t n, ui
         d[i] = s[i] >> 24 == 255 ? (s[i] & 0xffffffu) | lite : k1_naloz_piksel(d[i], s[i]);
 }
 
+/* n pixels set to c (0.33.8). */
+static inline void k1_ustaw_wiersz(uint32_t *d, uint32_t c, int64_t n)
+{
+    const __m128i w = _mm_set1_epi32((int)c);
+    int64_t i = 0;
+    for (; i + 4 <= n; i += 4)
+        _mm_storeu_si128((__m128i *)(void *)(d + i), w);
+    for (; i < n; i++)
+        d[i] = c;
+}
+
+/* n pixels of one colour c over d: the inside of a panel, a selected row. */
+static inline void k1_naloz_kolor(uint32_t *d, uint32_t c, int64_t n)
+{
+    const __m128i zero = _mm_setzero_si128(), sp = _mm_set1_epi32((int)c), s = _mm_unpacklo_epi8(sp, zero);
+    int64_t i = 0;
+    if (c >> 24 == 255) {
+        k1_ustaw_wiersz(d, c, n);
+        return;
+    }
+    for (; i + 4 <= n; i += 4) {
+        __m128i dp = _mm_loadu_si128((const __m128i *)(const void *)(d + i));
+        __m128i w = _mm_packus_epi16(k1_naloz_reszta(_mm_unpacklo_epi8(dp, zero), s), k1_naloz_reszta(_mm_unpackhi_epi8(dp, zero), s));
+        _mm_storeu_si128((__m128i *)(void *)(d + i), _mm_adds_epu8(sp, w));
+    }
+    for (; i < n; i++)
+        d[i] = k1_naloz_piksel(d[i], c);
+}
+
+/* n pixels of black with the opacities al[] over d: a soft shadow. */
+static inline void k1_naloz_cien(uint32_t *d, const uint8_t *al, int64_t n)
+{
+    const __m128i zero = _mm_setzero_si128();
+    int64_t i = 0;
+    for (; i + 4 <= n; i += 4) {
+        uint32_t cztery = (uint32_t)al[i] | (uint32_t)al[i + 1] << 8 | (uint32_t)al[i + 2] << 16 | (uint32_t)al[i + 3] << 24;
+        __m128i sp, dp, w;
+        if (cztery == 0)
+            continue;
+        sp = _mm_unpacklo_epi16(zero, _mm_unpacklo_epi8(zero, _mm_cvtsi32_si128((int)cztery)));
+        dp = _mm_loadu_si128((const __m128i *)(const void *)(d + i));
+        w = _mm_packus_epi16(k1_naloz_reszta(_mm_unpacklo_epi8(dp, zero), _mm_unpacklo_epi8(sp, zero)),
+                             k1_naloz_reszta(_mm_unpackhi_epi8(dp, zero), _mm_unpackhi_epi8(sp, zero)));
+        _mm_storeu_si128((__m128i *)(void *)(d + i), _mm_adds_epu8(sp, w));
+    }
+    for (; i < n; i++)
+        d[i] = k1_naloz_piksel(d[i], (uint32_t)al[i] << 24);
+}
+
 #endif

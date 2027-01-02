@@ -108,6 +108,7 @@ Jedyny właściciel obrazu (DRM master). Opis: `docs/komponenty/ekran.md`.
 | `drm.c`, `tryby.c` | tryb ekranu i bufory przez ioctl jądra; wybór rozdzielczości i odświeżania |
 | `okna.c`, `powierzchnie.c` | klienci i okna, sprawdzone komunikaty; powierzchnie (memfd) klientów |
 | `scena.c`, `pomiar.c` | składanie obrazu z uszkodzonych obszarów; ile to trwa |
+| `cien.c` | miękki cień pod oknem: krycie z tablicy odległości (czyste) |
 | `skala.c` | skala interfejsu na tym ekranie (ADR 0089) |
 | `wskaznik.c` | mysz: kursor (szybkości myszy i gładzika: `predkosc.h`), trafienie w okno, chwyt, przeciąganie okien |
 | `gladzik.c`, `rozped.c` | gładzik według Ustawień: szybkość, szczypanie do okna, trzy palce do pulpitu (ADR 0115); rozpęd przewijania (czyste) |

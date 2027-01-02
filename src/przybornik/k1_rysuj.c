@@ -4,6 +4,11 @@
 
 #include <math.h>
 #include <stddef.h>
+#include <string.h>
+
+#include "k1_nakladanie.h"
+
+#define CIEN_SZER 8192 /* the widest shadow, px: wider than any screen */
 
 uint32_t k1_kolor(uint32_t rgb, uint32_t alfa)
 {
@@ -15,10 +20,8 @@ uint32_t k1_kolor(uint32_t rgb, uint32_t alfa)
 
 void k1_wyczysc(struct k1_obraz *o, uint32_t kolor)
 {
-    uint32_t x, y;
-    for (y = 0; y < o->wys; y++)
-        for (x = 0; x < o->szer; x++)
-            o->px[(size_t)y * o->krok + x] = kolor;
+    for (uint32_t y = 0; y < o->wys; y++)
+        k1_ustaw_wiersz(o->px + (size_t)y * o->krok, kolor, o->szer);
 }
 
 /* Bounding box of [x0,x1)×[y0,y1) clipped to the image; returns 0 if empty. */
@@ -60,7 +63,7 @@ static float grubosc(float g)
 
 void k1_prostokat(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kolor)
 {
-    int32_t x0, y0, x1, y1, i, j;
+    int32_t x0, y0, x1, y1;
     if (w > 0 && h > 0 && k1_skala() != 100) {
         x0 = k1_na_ekran(x);
         y0 = k1_na_ekran(y);
@@ -73,11 +76,8 @@ void k1_prostokat(struct k1_obraz *o, int32_t x, int32_t y, int32_t w, int32_t h
     }
     if (w <= 0 || h <= 0 || !k1_rw_ramka(o, (float)x, (float)y, (float)x + (float)w, (float)y + (float)h, &x0, &y0, &x1, &y1))
         return;
-    for (j = y0; j < y1; j++) {
-        uint32_t *r = o->px + (size_t)j * o->krok;
-        for (i = x0; i < x1; i++)
-            r[i] = (kolor >> 24) == 255 ? kolor : mieszaj(r[i], kolor, 256);
-    }
+    for (int32_t j = y0; j < y1; j++)
+        k1_naloz_kolor(o->px + (size_t)j * o->krok + x0, kolor, x1 - x0);
 }
 
 /* The password screen's background (0.29.0, ADR 0110: any of the wallpapers): opaque, in every pixel of `o`, under a night
@@ -130,10 +130,10 @@ static void box(struct k1_obraz *o, float x, float y, float w, float h, float r,
             float d;
             uint32_t c;
             if (i >= a && i < b) { /* inside: a fill covers it, an outline does not touch it */
+                int32_t k = b < x1 ? b : x1;
                 if (g <= 0)
-                    row[i] = (kolor >> 24) == 255 ? kolor : mieszaj(row[i], kolor, 256);
-                else
-                    i = b - 1;
+                    k1_naloz_kolor(row + i, kolor, k - i);
+                i = k - 1;
                 continue;
             }
             d = k1_rw_sd_box((float)i + 0.5f, (float)j + 0.5f, cx, cy, w / 2, h / 2, r);
@@ -161,35 +161,78 @@ void k1_obrys(struct k1_obraz *o, float x, float y, float w, float h, float r, f
     box(o, x, y, w, h, r, g, kolor);
 }
 
+/* A box and its shadow, `dy` lower. */
+struct cien {
+    float cx, cy, hx, hy, r, dy, rozmycie;
+    uint32_t alfa;
+};
+
+/* The shadow's opacity in one pixel. Only outside the box itself: a translucent panel must not show its shadow through
+ * itself (and an offset shadow must stay solid under the box's edge). */
+static uint8_t cien_w(const struct cien *c, int32_t i, int32_t j)
+{
+    float px = (float)i + 0.5f, py = (float)j + 0.5f;
+    float d = k1_rw_sd_box(px, py, c->cx, c->cy + c->dy, c->hx, c->hy, c->r);
+    float poza = ogr(k1_rw_sd_box(px, py, c->cx, c->cy, c->hx, c->hy, c->r) + 0.5f, 0.0f, 1.0f);
+    float a = d <= 0 ? (float)c->alfa : (float)c->alfa * expf(-(d * d) / (0.25f * c->rozmycie * c->rozmycie));
+    return (uint8_t)(a * poza);
+}
+
+/* Row j's opacities into al[] (its pixel 0 is column x0), but those of [*a, *b) — inside the box, no shadow there. 0.33.8:
+ * between the corners (`od`..`do_`) one value serves the whole row. */
+static void cien_wiersz(const struct cien *c, int32_t j, int32_t x0, int32_t x1, int32_t od, int32_t do_, uint8_t *al, int32_t *a,
+                        int32_t *b)
+{
+    wnetrze(j, c->cx, c->cy, c->hx, c->hy, c->r, 0.51f, a, b); /* half a px inside (`poza` is 0 there) + rounding */
+    *a = *a < x0 ? x0 : *a;
+    *b = *b > x1 ? x1 : *b;
+    if (*a >= *b)
+        *a = *b = x1;
+    for (int32_t i = x0; i < x1; i++) {
+        if (i == *a) {
+            i = *b - 1;
+        } else if (i >= od && i < do_) {
+            int32_t k = do_ < x1 ? do_ : x1;
+            k = i < *a && *a < k ? *a : k;
+            memset(al + (i - x0), cien_w(c, i, j), (size_t)(k - i));
+            i = k - 1;
+        } else {
+            al[i - x0] = cien_w(c, i, j);
+        }
+    }
+}
+
 void k1_cien(struct k1_obraz *o, float x, float y, float w, float h, float r, float dy, float rozmycie, uint32_t alfa)
 {
-    int32_t x0, y0, x1, y1, i, j;
-    float cx, cy;
+    static uint8_t al[CIEN_SZER];
+    struct cien c;
+    int32_t x0, y0, x1, y1, od, do_, a = 0, b = 0;
+    int bok = 0;
     if (w > 0 && h > 0 && k1_skala() != 100) {
         krawedzie(&x, &y, &w, &h);
         r = k1_na_ekran_f(r);
         dy = k1_na_ekran_f(dy);
         rozmycie = k1_na_ekran_f(rozmycie);
     }
-    cx = x + w / 2;
-    cy = y + h / 2;
     r = ogr(r, 0.0f, fminf(w, h) / 2);
+    c = (struct cien){ x + w / 2, y + h / 2, w / 2, h / 2, r, dy, rozmycie, alfa > 255 ? 255 : alfa };
     if (w <= 0 || h <= 0 ||
         !k1_rw_ramka(o, x - rozmycie, y + dy - rozmycie, x + w + rozmycie, y + dy + h + rozmycie, &x0, &y0, &x1, &y1))
         return;
-    for (j = y0; j < y1; j++) {
+    x1 = x1 - x0 > CIEN_SZER ? x0 + CIEN_SZER : x1;
+    od = (int32_t)ceilf(c.cx - c.hx + r) + 1; /* surely between the corners, whatever the rounding */
+    do_ = (int32_t)floorf(c.cx + c.hx - r) - 1;
+    if (r < 1) /* sharp corners: pixel by pixel */
+        od = do_ = x1;
+    for (int32_t j = y0; j < y1; j++) {
         uint32_t *row = o->px + (size_t)j * o->krok;
-        for (i = x0; i < x1; i++) {
-            float px = (float)i + 0.5f, py = (float)j + 0.5f;
-            float d = k1_rw_sd_box(px, py, cx, cy + dy, w / 2, h / 2, r);
-            /* Only outside the box itself: a translucent panel must not show its shadow through
-             * itself (and an offset shadow must stay solid under the box's edge). */
-            float poza = ogr(k1_rw_sd_box(px, py, cx, cy, w / 2, h / 2, r) + 0.5f, 0.0f, 1.0f);
-            float a = d <= 0 ? (float)alfa : (float)alfa * expf(-(d * d) / (0.25f * rozmycie * rozmycie));
-            a *= poza;
-            if (a >= 1.0f)
-                row[i] = mieszaj(row[i], (uint32_t)a << 24, 256);
-        }
+        /* beside both boxes' straight sides the distance is that of the column: the row above had the same */
+        int teraz = r >= 1 && fabsf((float)j + 0.5f - c.cy) <= c.hy - r - 1 && fabsf((float)j + 0.5f - c.cy - dy) <= c.hy - r - 1;
+        if (!teraz || !bok)
+            cien_wiersz(&c, j, x0, x1, od, do_, al, &a, &b);
+        bok = teraz;
+        k1_naloz_cien(row + x0, al, a - x0);
+        k1_naloz_cien(row + b, al + (b - x0), x1 - b);
     }
 }
 
