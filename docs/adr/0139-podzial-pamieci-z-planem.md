@@ -21,7 +21,7 @@ hoście, `test_pamiec_starty`):
 1. **Przydziały razem nie są większe niż to, co komputer ma dla stref.** Balon działa od startu, nie dopiero przy braku: gość widzi swój
    przydział, nie całą granicę. Gdy pamięci jest dużo (ponad 2 GiB ponad wygodę), balonu nie ma.
 2. **Podział to plan** liczony od nowa: potrzeba każdego → wygoda według ważności → reszta według wag. Zamiast reguł „kto oddaje, gdy
-   K1 spadnie poniżej rezerwy”.
+   K1 spadnie poniżej rezerwy”. Plan nie zależy od tego, jak balony stoją teraz, więc bez zmian w potrzebach stoją w miejscu.
 3. **Patrzy do przodu:** tempo wzrostu × 3 s, pamięć potrzebna przy poprzednim otwarciu, przydział gotowy przed startem jądra strefy,
    45 s ochrony otwierającej się sesji.
 4. **Nikogo nie obcina się nagle:** z pamięci, którą gość trzyma, najwyżej jedna czwarta na sekundę; ścisk staje, gdy programy czekają,

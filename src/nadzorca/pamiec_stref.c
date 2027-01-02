@@ -136,15 +136,22 @@ int64_t pamiec_na_nowa(int64_t dostepna_mib, const struct pamiec_strefy *s, int 
     return dostepna_mib;
 }
 
-/* How much a guest may still be squeezed: down to half of its memory at the start, above what its kernel needs for a guest this
- * big; never the one with the focus nor one that opens, not while it hurts. The memory its programs do not touch goes to its
- * zram — a third of its size or less. */
+/* How small a guest may be squeezed: half of its memory at the start, above what its kernel needs for a guest this big. */
+static int32_t dno(const struct pamiec_strefy *z)
+{
+    return (int32_t)(z->start / 2 + z->granica / 32);
+}
+
+/* May it be squeezed: never the one with the focus nor one that opens, not while it hurts. */
+static int sciskana(const struct pamiec_strefy *z)
+{
+    return KLASY[z->klasa].scisk != 0 && z->dostepna >= 0 && !z->nie_oddaje && !z->startuje && !z->boli;
+}
+
+/* How much more it may be squeezed. The memory its programs do not touch goes to its zram — a third of its size or less. */
 static int32_t moze_scisnac(const struct pamiec_strefy *z)
 {
-    int32_t dno = (int32_t)(z->start / 2 + z->granica / 32);
-    if (KLASY[z->klasa].scisk == 0 || z->dostepna < 0 || z->nie_oddaje || z->startuje || z->boli)
-        return 0;
-    return wiecej(trzyma(z) - dno, 0);
+    return sciskana(z) ? wiecej(trzyma(z) - dno(z), 0) : 0;
 }
 
 /* The next zone not taken yet (bit i of *wziete): the most important, then the one with the least free memory; -1: none left. */
@@ -158,6 +165,23 @@ static int nastepna(const struct pamiec_strefy *s, int n, unsigned *wziete)
     if (b >= 0)
         *wziete |= 1u << b;
     return b;
+}
+
+/* The comfort: the most important class first; the zones of one class by what each of them lacks — not "first the one with the
+ * least free memory": what it got would put the other one first the next second, and so on for ever. What is left of `pula`. */
+static int64_t rozdaj_wygode(int64_t pula, const struct pamiec_strefy *s, int n, int32_t *plan)
+{
+    for (int k = PAMIEC_FOKUS; k >= PAMIEC_UKRYTA && pula > 0; k--) {
+        int64_t brak = 0, ma = pula;
+        for (int i = 0; i < n; i++)
+            brak += s[i].klasa == k && !s[i].nie_oddaje ? wygoda(&s[i]) - plan[i] : 0;
+        for (int i = 0; i < n && brak > 0; i++) {
+            int64_t d = s[i].klasa == k && !s[i].nie_oddaje ? wygoda(&s[i]) - plan[i] : 0;
+            d = brak > ma ? d * ma / brak : d;
+            plan[i] += (int32_t)d, pula -= d;
+        }
+    }
+    return pula;
 }
 
 /* What is left when everybody has its comfort: by the classes' weights, to each up to its limit. */
@@ -182,7 +206,6 @@ static void rozdaj_reszte(int64_t reszta, const struct pamiec_strefy *s, int n, 
 /* Steps 1 and 2: how big every guest should be; `pula`: what the computer has for all of them. */
 static void zaplanuj(int64_t pula, const struct pamiec_strefy *s, int n, int32_t *plan)
 {
-    unsigned wziete = 0;
     int i;
     for (i = 0; i < n; i++) { /* a balloon that broke its word: as it is */
         plan[i] = s[i].nie_oddaje ? przydzial(&s[i]) : podloga(&s[i]);
@@ -191,14 +214,11 @@ static void zaplanuj(int64_t pula, const struct pamiec_strefy *s, int n, int32_t
     for (int k = PAMIEC_UKRYTA; k < PAMIEC_FOKUS; k++) /* the least important first */
         for (i = 0; i < n && pula < 0; i++) {
             int32_t p = wiecej(trzyma(&s[i]) - mniej(moze_scisnac(&s[i]), KLASY[k].scisk), plan[i] + pula);
-            if (s[i].klasa == k && moze_scisnac(&s[i]) > 0 && p < plan[i])
+            p = wiecej(p, dno(&s[i])); /* one that is there already stays there, while memory is short: no back and forth */
+            if (s[i].klasa == k && sciskana(&s[i]) && p < plan[i])
                 pula += plan[i] - p, plan[i] = p;
         }
-    while (pula > 0 && (i = nastepna(s, n, &wziete)) >= 0) {
-        int32_t d = s[i].nie_oddaje ? 0 : mniej(wygoda(&s[i]) - plan[i], pula);
-        plan[i] += d, pula -= d;
-    }
-    rozdaj_reszte(pula - PROGI.wolne_k1, s, n, plan);
+    rozdaj_reszte(rozdaj_wygode(pula, s, n, plan) - PROGI.wolne_k1, s, n, plan);
 }
 
 /* Step 3. Memory K1 promised and a guest does not hold yet is no longer K1's to give: `wolne` counts it. */

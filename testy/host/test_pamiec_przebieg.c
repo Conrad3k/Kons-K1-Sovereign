@@ -12,6 +12,8 @@
 
 struct gosc {
     int klasa, uzyte, podreczna, balon, cel;
+    int granica, start;  /* 0: GRANICA, 1536 */
+    int czyta;           /* MiB of files it reads a second, into its free memory */
     int zram;            /* squeezed out of `uzyte`, a third of it stays */
     int statystyki, co_ile, wiek; /* what it said last, how often it says it */
     int uparty;          /* its balloon never moves */
@@ -23,9 +25,14 @@ static int w_k1(const struct gosc *g)
     return g->uzyte + g->podreczna;
 }
 
+static int granica(const struct gosc *g)
+{
+    return g->granica ? g->granica : GRANICA;
+}
+
 static int wolne(const struct gosc *g)
 {
-    return GRANICA - g->balon - g->uzyte;
+    return granica(g) - g->balon - g->uzyte;
 }
 
 /* The balloon takes the free pages, then the page cache, then squeezes the programs (3 : 1). */
@@ -91,8 +98,64 @@ static void powiedz(const char *co, struct wynik w, int chce)
            w.malo);
 }
 
+/* Nobody wants anything: the targets must come to rest, also when memory is short (CI of 0.33.7: a guest squeezed as far as it
+ * goes got its free memory back the next second, and lost it again, for ever). How many times a target still moves between the
+ * second `od` and `od` + 30; *r: what the rozdzielacz says at the end. */
+static int niespokojne(struct gosc *g, int n, int k1, int od, int *r)
+{
+    int ruchy = 0;
+    for (int t = 0; t < od + 30; t++) {
+        struct pamiec_strefy s[PAMIEC_STREF_MAKS];
+        int zamknij;
+        for (int i = 0; i < n; i++)
+            s[i] = (struct pamiec_strefy){ .klasa = g[i].klasa, .granica = (uint32_t)granica(&g[i]), .start = (uint32_t)g[i].start,
+                                           .w_k1 = w_k1(&g[i]), .dostepna = wolne(&g[i]), .balon = g[i].balon, .cel = g[i].cel };
+        *r = pamiec_rozdziel(k1, 768, s, n, &zamknij);
+        for (int i = 0; i < n; i++) {
+            int bylo = w_k1(&g[i]);
+            ruchy += t >= od && s[i].cel != g[i].cel;
+            g[i].cel = s[i].cel, balon(&g[i]);
+            g[i].podreczna += g[i].czyta < wolne(&g[i]) - g[i].podreczna ? g[i].czyta : wolne(&g[i]) - g[i].podreczna;
+            k1 += bylo - w_k1(&g[i]);
+        }
+    }
+    return ruchy;
+}
+
+static int los(int n)
+{
+    static uint32_t x = 337;
+    x = x * 1103515245u + 12345u;
+    return (int)((x >> 8) % (uint32_t)n);
+}
+
+static void spokoj(void)
+{
+    /* the zone of the CI run: 174 MiB, K1 with 416 MiB */
+    struct gosc z = { .klasa = PAMIEC_WIDOCZNA, .uzyte = 40, .podreczna = 60, .granica = 174, .start = 128, .czyta = 20 };
+    int r, zle = 0;
+    EXPECT(niespokojne(&z, 1, 416, 10, &r) == 0 && r == PAMIEC_DOBRZE);
+    z.cel = z.balon = 0;
+    EXPECT(niespokojne(&z, 1, 300, 10, &r) == 0 && r == PAMIEC_MALO); /* the window comes */
+    for (int k = 0; k < 5000; k++) {
+        struct gosc g[3], b[3];
+        int n = 1 + los(3), k1 = 100 + los(2500), ile;
+        for (int i = 0; i < n; i++) {
+            g[i] = (struct gosc){ .klasa = los(4), .granica = 1000 + los(2200), .start = 256 + los(700), .uzyte = 150 + los(700) };
+            g[i].podreczna = los(wolne(&g[i])), g[i].czyta = los(2) ? los(200) : 0, b[i] = g[i];
+        }
+        ile = niespokojne(g, n, k1, 60, &r);
+        if (ile > n && zle++ < 5) /* one that still reads files may bring K1 to its reserve: one move */
+            printf("  układ %d: K1 %d, stref %d (pierwsza: klasa %d, granica %d, start %d, programy %d, pliki %d) — %d ruchów\n", k, k1, n,
+                   b[0].klasa, b[0].granica, b[0].start, b[0].uzyte, b[0].podreczna, ile);
+    }
+    printf("  niespokojnych układów: %d z 5000\n", zle);
+    EXPECT(zle == 0);
+}
+
 int main(void)
 {
+    spokoj();
     /* A was hidden and squeezed to 1300 MiB, now it has the focus and wants 1500 more at once; the hidden B has 2400 MiB of
      * page cache. Whatever K1 had free, A must not wait. */
     for (int k1 = 1040; k1 <= 1900; k1 += 215) {

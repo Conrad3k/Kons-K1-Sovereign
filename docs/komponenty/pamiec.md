@@ -50,13 +50,17 @@ okno z fokusem, strefa się chowa albo pokazuje, albo gdy na pamięć czekają p
 **1. Plan.** Ile jest dla sesji = to, co K1 ma wolne + to, co trzymają sesje − rezerwa. Z tego po kolei:
 - każda sesja to, czego **potrzebuje** (programy i jądro strefy), i mały zapas; okno z fokusem i sesja, która się otwiera, nie mniej niż pamięć
   na start;
-- potem **wygoda** według ważności: tyle wolnego, żeby programy nie czekały, i miejsce na to, czego sesja będzie potrzebować za 3 s (z tego,
+- potem **wygoda** według ważności (równie ważnym — w proporcji do tego, ile każdej brakuje): tyle wolnego, żeby programy nie czekały, i miejsce na to, czego sesja będzie potrzebować za 3 s (z tego,
   jak szybko rośnie); programy, które już czekają, dostają 256 MiB więcej od razu;
 - reszta według wag — na pliki pod ręką. Gdy jest jej dużo (ponad 2 GiB ponad wygodę), balon znika całkiem.
 
 **2. Gdy nie starcza nawet na potrzeby** — **ścisk**: jądro strefy pakuje strony, których programy nie dotykały, w zram (zajmują mniej więcej
 jedną trzecią). Najpierw schowane (192 MiB na sekundę), potem grające i widoczne (64 MiB na sekundę), nigdy okno z fokusem ani sesja, która się
-otwiera. Ścisk staje, gdy programy tej strefy czekają na pamięć dłużej niż 150 ms na sekundę, i nie wraca przez pół minuty.
+otwiera. Ścisk staje, gdy programy tej strefy czekają na pamięć dłużej niż 150 ms na sekundę, i nie wraca przez pół minuty. Strefa
+ściśnięta do dna (połowa pamięci na start i tablice jądra) zostaje tam, dopóki pamięci brakuje.
+
+**Plan nie zależy od tego, jak balony stoją teraz** — tylko od potrzeb, ważności i pamięci komputera. Gdy nikt niczego nie chce, balony stoją
+w miejscu; reguła „najpierw temu, kto ma teraz najmniej wolnego” przerzucałaby tę samą pamięć tam i z powrotem co sekundę.
 
 **3. Ruch balonów.** Przydział rośnie od razu, ale tylko tak daleko, jak K1 ma pamięć teraz. Maleje od razu o to, czego gość jeszcze nie
 dotknął, a o to, co trzyma — najwyżej o **jedną czwartą na sekundę** (nie mniej niż 128 MiB i nie więcej niż krok klasy). Tak nie powstaje
@@ -146,7 +150,7 @@ odrzucana, raz z wpisem.
 |---|---|
 | `test_pamiec_stref` | zasady podziału i 20 000 losowych układów: suma przydziałów nigdy ponad komputer, okno z fokusem nigdy ściskane, ruch w dół najwyżej o krok |
 | `test_pamiec_starty` | dwie aplikacje otwierane naraz na 4 i 8 GB (model z krzywymi startu): nikt nie czeka, K1 ma swoje |
-| `test_pamiec_przebieg` | minuta pracy pięciu stref: okno, do którego użytkownik wraca, ma swoją pamięć po 2 s |
+| `test_pamiec_przebieg` | minuta pracy pięciu stref: okno, do którego użytkownik wraca, ma swoją pamięć po 2 s; 5000 losowych układów: gdy nikt niczego nie chce, balony się uspokajają |
 | `t_nacisk`, `t_chroniona` (w systemie) | wyzwalacz jądra naprawdę budzi nadzorcę; pulpit ma `memory.min` |
 | `test-strefa.sh` | balon prawdziwego gościa, rozdzielacz przy braku pamięci, Zasoby, „Mało pamięci” i zamknięcie sesji |
 

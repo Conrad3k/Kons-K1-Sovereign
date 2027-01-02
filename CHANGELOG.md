@@ -34,7 +34,7 @@ The fixes from the audit of 0.33.6 BETA and from the owner's stress test on an I
 
 ### Under the hood
 - One document about memory for everyone who works on K1: `docs/komponenty/pamiec.md`. It also explains why Discord shows more here than in the Windows task manager: measured with the real Discord, 321 MB is its own memory and 227 MB its program files, which Windows counts elsewhere.
-- `pamiec_stref.c` is a pure planner with 20,000 random cases in its test; a new model opens two applications at once (`test_pamiec_starty`). In that model the time Discord's programs spend short of memory falls to zero.
+- `pamiec_stref.c` is a pure planner with 20,000 random cases in its test, and 5,000 layouts must come to rest (no memory moved back and forth); a new model opens two applications at once (`test_pamiec_starty`). In that model the time Discord's programs spend short of memory falls to zero.
 - Cages: `memory.min` for what is seen and heard, `RLIMIT_NICE` for the zones. Inside a zone: `swappiness` 150 and `page-cluster` 0.
 - Housekeeping: playing and recording share one file for the parameters of a sound card (`src/dzwiek/parametry.c`); the memory panel has its own file in Resources; documents say again what the code does (drivers and the Browser on the ISO, sizes, licences).
 
@@ -63,7 +63,7 @@ Opis w K1: Spokojniejszy start kilku aplikacji naraz, pamięć dzielona z planem
 
 ### Od środka
 - Jeden dokument o pamięci dla każdego, kto pracuje nad K1: `docs/komponenty/pamiec.md`. Wyjaśnia też, dlaczego Discord pokazuje tu więcej niż w menedżerze zadań Windows: zmierzone na prawdziwym Discordzie 321 MB to jego własna pamięć, a 227 MB jego pliki, które Windows liczy gdzie indziej.
-- `pamiec_stref.c` to czysty plan z 20 000 losowych układów w teście; nowy model otwiera dwie aplikacje naraz (`test_pamiec_starty`). W tym modelu czas, w którym programom Discorda brakuje pamięci, spada do zera.
+- `pamiec_stref.c` to czysty plan z 20 000 losowych układów w teście, a 5000 układów musi się uspokoić (żadnego przerzucania pamięci tam i z powrotem); nowy model otwiera dwie aplikacje naraz (`test_pamiec_starty`). W tym modelu czas, w którym programom Discorda brakuje pamięci, spada do zera.
 - Klatki: `memory.min` dla tego, co widać i słychać, `RLIMIT_NICE` dla stref. Wewnątrz strefy: `swappiness` 150 i `page-cluster` 0.
 - Porządki: odtwarzanie i nagrywanie mają jeden plik z parametrami karty dźwiękowej (`src/dzwiek/parametry.c`); panel pamięci w Zasobach ma własny plik; dokumenty znów mówią to, co robi kod (sterowniki i Przeglądarka na ISO, rozmiary, licencje).
 
