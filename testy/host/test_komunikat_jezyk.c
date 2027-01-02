@@ -78,6 +78,11 @@ static void powitanie(void)
     /* the Instalator's list (ADR 0102): a RAID controller that may hide the disks, the disks changed */
     EXPECT(ok(K(K1_KOM_INST_LISTA, 0, 0, 1, 0, 0, 1), K1_KIER_OD_NADZORCY));  /* 0.28.0: no disk, a RAID controller */
     EXPECT(zle(K(K1_KOM_INST_LISTA, 0, 1, 1, 0, 0, 1), K1_KIER_OD_NADZORCY)); /* …only when there is no disk */
+    EXPECT(ok(K(K1_KOM_INST_LISTA, 0, 1, 3, 0, 0, K1_INST_LISTA_BEZ_UEFI), K1_KIER_OD_NADZORCY)); /* 0.33.8 */
+    EXPECT(ok(K(K1_KOM_INST_LISTA, 0, 0, 3, 0, 0, K1_INST_LISTA_BITY), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_LISTA, 0, 1, 3, 0, 0, K1_INST_LISTA_BITY), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_LISTA, 0, 0, 3, 0, 0, K1_INST_LISTA_BITY + 1), K1_KIER_OD_NADZORCY));
+    EXPECT(zle(K(K1_KOM_INST_LISTA, 0, 0, 3, 0, 0, -1), K1_KIER_OD_NADZORCY));
     EXPECT(ok(K(K1_KOM_INST_ZMIANA, 0, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_INST_ZMIANA, 1, 0, 0, 0, 0, 0), K1_KIER_OD_NADZORCY));
     EXPECT(zle(K(K1_KOM_INST_ZMIANA, 0, 0, 1, 0, 0, 0), K1_KIER_OD_NADZORCY));

@@ -18,6 +18,9 @@
 #      „Zainstaluj K1” wybrane z góry (0.33.6, ADR 0136; sama instalacja z płyty: test-m5f); „Wypróbuj bez instalowania” →
 #      pulpit. Karty jak w VirtualBoksie dla typu „Other” (sieć PCnet, dźwięk AC'97, bez wirtualizacji): adres z DHCP, próba
 #      dźwięku w pliku WAV, a przeglądarka mówi o wyłączonej wirtualizacji.
+#   8. „bez-uefi” (0.33.8; ta sama płyta przez zwykły BIOS, 512 MB — domyślna maszyna VirtualBoksa): „Twój komputer” mówi, że
+#      brakuje UEFI, a Instalator zamiast listy dysków — co włączyć; NEGATYWNY: przycisku instalacji nie ma, dysk nietknięty
+#      (zainstalowany tak K1 by nie wystartował: z dysku uruchamia się tylko przez UEFI, ADR 0018).
 # Same wybrane przebiegi przy pracy nad ekranem: K1_PRZEBIEGI="ekran drugi" scripts/test-powitanie.sh (CI — zawsze wszystkie).
 # Dowody: build/testy/powitanie-*.log, zrzuty build/testy/powitanie-*.png. Wymaga: scripts/zbuduj.sh, sfdisk, mtools.
 . "$(dirname "$0")/wspolne.sh"
@@ -209,6 +212,34 @@ if tryb == "plyta":
             kaf and czekaj(r"K1-GUI: strefa 2 nie ruszyła \(powód 1\): okienko", czas=30))
     q.zrzut("3-bez-przegladarki")
 
+if tryb == "bez-uefi":
+    p = czekaj(r"K1-GUI: ekran powitalny \(płyta, ", czas=limit * 0.5)
+    sprawdz("start z ISO przez BIOS, 512 MB: ekran powitalny", p)
+    if not p:
+        q.koniec()
+    czekaj(r"K1-WEJSCIE: gotowe", czas=60)
+    krok("język", 1)
+    pisz("ret")
+    krok("motyw")
+    pisz("ret")
+    krok("komputer")
+    w = czekaj(r"K1-GUI: powitanie: ten komputer: werdykt 5, .*pamięć (\d+) MiB", czas=60)  # PW_W_BEZ_UEFI (src/gui/powitanie.h)
+    sprawdz("„Twój komputer”: K1 wystartował bez UEFI, pamięci za mało", w and int(w.group(1)) < 512, w and w.group(0) or "brak")
+    q.zrzut("1-komputer")
+    pisz("ret")
+    krok("sposób", 1)
+    q.zrzut("2-sposob")
+    pisz("ret")
+    o, ok = instalator()
+    d = czekaj(r"K1-INSTALACJA: dyski: 1 \(system do skopiowania: start bez UEFI\); dysk 1 (\d+),(\d+) co \d+; przycisk (\d+),(\d+)", czas=60)
+    sprawdz("Instalator zamiast listy dysków mówi, co włączyć", ok and d, d and d.group(0) or "brak")
+    if o and d:
+        q.zrzut("3-instalator")
+        q.klik(int(o.group(4)) + int(d.group(1)), int(o.group(5)) + int(d.group(2)))
+        pisz("ret")
+        sprawdz("NEGATYWNY: ani kliknięcie w miejscu dysku, ani Enter nie zaczynają instalacji",
+                q.cisza(r"K1-INSTALACJA: (potwierdz|gdzie)|K1-INSTALATOR: ", 4))
+
 if tryb == "drugi":
     sprawdz("pulpit gotowy", czekaj(r"K1-GUI: pulpit gotowy", czas=limit * 0.5) and
             q.czekaj_na_element("Pasek", "Start", "ikona", czas=60))
@@ -324,7 +355,7 @@ q.czysty_log()
 q.koniec()
 PY
 
-PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi plyta}
+PRZEBIEGI=${K1_PRZEBIEGI:-ekran drugi instaluj z-dysku na-k1 na-k1-drugi plyta bez-uefi}
 przebieg() { # NAZWA [opcje uruchom-qemu.sh]
     n=$1; shift
     case " $PRZEBIEGI " in *" $n "*) ;; *) return 0 ;; esac
@@ -361,6 +392,13 @@ truncate -s 0 "$DYSK"; truncate -s 4G "$DYSK" # a new virtual machine: an empty 
 przebieg plyta --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --uefi --bez-wirtualizacji --qemu "$SATA
  -drive if=none,id=z4,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=z4,serial=k1-test-plyta,addr=0x1d
  -netdev user,id=siec -device pcnet,netdev=siec -audiodev wav,id=a,path=$TESTY/powitanie-plyta.wav -device AC97,audiodev=a"
+truncate -s 0 "$DYSK"; truncate -s 4G "$DYSK"
+przebieg bez-uefi --iso "$K1_WYNIK/k1-$K1_WERSJA-test.iso" --pamiec 512 --qemu "$SATA
+ -drive if=none,id=z4,file=$ZNAK,format=raw,readonly=on -device virtio-blk-pci,drive=z4,serial=k1-test-plyta,addr=0x1d"
+case " $PRZEBIEGI " in *" bez-uefi "*)
+if sfdisk -d "$DYSK" >/dev/null 2>&1; then echo "  [BŁĄD]    start bez UEFI: na dysku jest tablica partycji"; r=1
+else echo "  [OK]    start bez UEFI: dysk nietknięty"; fi ;;
+esac
 rm -f "$DANE" "$ZNAK" "$PEN" "$DYSK"
 if [ $r -eq 0 ]; then info "ekran powitalny: wszystko zaliczone (zrzuty: $TESTY/powitanie-*.png)"; else echo "[k1] ekran powitalny: BŁĄD (logi: $TESTY/powitanie-*.log)"; fi
 exit $r

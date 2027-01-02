@@ -317,7 +317,7 @@ static void elementy(void)
     }
     if (w.krok == PW_KROK_KOMPUTER) { /* what the computer is differs between the computers of the tests */
         static const char *const nazwy[] = { "Sprawdzam", "Szybka grafika", "Bez szybkiej grafiki", "Bez wirtualizacji",
-                                             "Bez przeglądarki" };
+                                             "Bez przeglądarki", "Bez UEFI" };
         pw_karta(k.szer_ekranu, k.wys_ekranu, 0, &x, &y, &kw, &kh); /* k1: opis ekranu */
         k1_el(K1_EL_ZMIENNE, nazwy[pw_komputer_werdykt(&w.komputer)], x, y, 2 * kw + 16, 264, 0);
     }

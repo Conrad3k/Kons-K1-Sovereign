@@ -91,8 +91,8 @@ static void lista_gotowa(const struct k1_komunikat *k)
 {
     int i;
     z_plyty = k->b == 3;
-    zrodlo = z_plyty ? 1 : k->b;
-    raid = k->e;
+    zrodlo = k->e & K1_INST_LISTA_BEZ_UEFI ? ZRODLO_BEZ_UEFI : z_plyty ? 1 : k->b;
+    raid = (k->e & K1_INST_LISTA_RAID) != 0;
     stan = S_LISTA;
     wybrany = najlepszy_dysk(); /* 0.28.0 (ADR 0102): where K1 takes nothing away */
     for (i = 0; i < n_dyskow; i++)
@@ -101,7 +101,8 @@ static void lista_gotowa(const struct k1_komunikat *k)
     byl.mib = 0;
     /* the tests click by this line (the main button: its right end, whatever its label) */
     k1_log(TAG, "dyski: %d (system do skopiowania: %s%s); dysk 1 %d,%d co %d; przycisk %d,%d", n_dyskow,
-           z_plyty ? "jest, na płycie" : zrodlo == 1 ? "jest" : zrodlo == 2 ? "dwa pendrive'y K1" : "brak",
+           zrodlo == ZRODLO_BEZ_UEFI ? "start bez UEFI"
+           : z_plyty ? "jest, na płycie" : zrodlo == 1 ? "jest" : zrodlo == 2 ? "dwa pendrive'y K1" : "brak",
            zainstalowany() ? "; K1 działa z dysku" : "", apl.szer / 2, dysk_y(0) + dysk_h(0) / 2, dysk_h(0) + 8, apl.szer - LEWO - 24,
            przyciski_y() + PRZ_H / 2);
     for (i = 0; i < n_dyskow; i++) {

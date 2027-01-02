@@ -25,9 +25,9 @@ How to run K1 in a virtual machine and on a laptop, install it, update it, turn 
 1. Download the image: **Releases** → latest `k1-vX.Y.Z` → `k1-X.Y.Z.iso`. It holds the whole system: from the disc K1 starts, opens the Browser and installs onto the machine's disk.
    (Or Actions → “K1 build and tests” → latest green run → Artifacts → `k1-<version>-obraz`.)
 2. **VirtualBox** (recommended): New machine → type *Other Linux (64-bit)*. A hard disk is needed only for installing (at least 8 GB).
-   - Memory: **1024 MB** is enough for the desktop alone, **4096 MB** with the Browser; processors: **2**.
+   - Memory: at least **2048 MB**, **4096 MB** with the Browser; processors: **2**.
    - Mouse and keyboard work out of the box. The pointing device may be a PS/2 mouse or a USB tablet (System → Motherboard); with the tablet there is no need to capture the pointer.
-   - “Enable EFI” can be either on or off.
+   - **Turn “Enable EFI” on** (System → Motherboard) if you want to install K1 onto the machine's disk: an installed K1 only starts with UEFI. From the disc alone K1 works without it too, and the Installer says when it is missing.
    - Display: graphics controller **VMSVGA**, video memory **64 MB or more** (higher resolutions need more video memory). Choose the resolution inside K1 under **Settings → Display** (interface size — “Scale” — is there too; in a VM K1 normally picks 100%). If VMSVGA shows no picture at all, switch the controller to **VBoxSVGA** — K1 will then use the firmware framebuffer (under EFI this defaults to 1024×768; for a larger mode, run:
      `"C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "VM NAME" VBoxInternal2/EfiGraphicsResolution 1920x1080`).
    - Storage: optical drive → select the downloaded ISO file. Network and sound work with VirtualBox's default cards (also with the type *Other/Unknown*); both may be turned off.
@@ -36,7 +36,7 @@ How to run K1 in a virtual machine and on a laptop, install it, update it, turn 
 3. Start the VM. After a few seconds the welcome screen appears (the language first), then the desktop. With a PS/2 mouse, click inside the VM window to capture it (Right Ctrl releases it). Polish diacritics: Right Alt + letter (e.g. Right Alt + a = ą).
 4. Shutting down: K1 icon on the bottom taskbar → **Shut down**.
 
-K1 also runs in VMware (UEFI or BIOS) and QEMU/virt-manager (`std` or `virtio` graphics card; not `vmware` — the VMware driver does not work with QEMU's virtual card). Hyper-V (generation 1 and 2; Secure Boot off or with K1's key) has its drivers since 0.33.6, but nobody has checked it yet.
+K1 also runs in VMware (UEFI or BIOS; UEFI for installing onto the disk) and QEMU/virt-manager (`std` or `virtio` graphics card; not `vmware` — the VMware driver does not work with QEMU's virtual card). Hyper-V (generation 1 from the disc only, generation 2 from the disk too; Secure Boot off or with K1's key) has its drivers since 0.33.6, but nobody has checked it yet.
 
 ## Running on a Laptop — From a USB Stick, With Persistent Data
 A separate image is provided for USB sticks: **`k1-X.Y.Z-usb.img.xz`** (in Releases). It includes space for user data (settings, notes) — **encrypted on the same USB stick**. Without an explicit user decision, K1 **never writes anything to the laptop's internal disk** — only Installer modifies it (step 7). The USB stick itself will be completely overwritten.

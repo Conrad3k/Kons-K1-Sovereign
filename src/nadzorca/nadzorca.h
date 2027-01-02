@@ -264,6 +264,7 @@ int inst_efi_k1(char *efi, size_t n, int *pendrive); /* the K1-EFI K1 runs from 
 int inst_zapis(int okno, int nr, int tryb);         /* the writing program for disk nr of the window's list */
 int inst_skanuj(struct k1_dyski *l); /* k1_dyski_skanuj, and with two K1 sticks the one with this release (inst_dyski.c) */
 int inst_kontroler_raid(void);       /* 1: a storage controller in RAID mode (Intel RST, VMD) — it may hide the disk */
+int inst_bez_uefi(void);             /* 1: K1 started without UEFI, and from a disk it starts only through it (0.33.8) */
 void inst_dyski_znane(void);         /* the Instalator window asks for the list now: INST_ZMIANA only after another change */
 void inst_dyski_zmiana(double t);    /* a disk may have come or gone: INST_ZMIANA to the window in a moment, if one did */
 void inst_dyski_okresowe(double t);

@@ -123,6 +123,8 @@ int inst_okno(int okno, int nr, int tryb, int mib, int domyslnie)
     int fds[2], i, r;
     if (instalator()->pid > 0 || okno_zap.jest)
         return K1_INST_BLAD_TRWA;
+    if (tryb == K1_INST_OBOK && inst_bez_uefi())
+        return K1_INST_BLAD_UEFI;
     if ((i = inst_dysk_teraz(okno, nr, &teraz)) < 0)
         return i;
     t = &teraz.d[i];

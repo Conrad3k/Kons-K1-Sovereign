@@ -31,7 +31,7 @@ struct pw_komputer {
     int z_plyty;                        /* K1 no longer sees the disc it started from: no images of zones */
     char procesor[64], karta[K1_ZASOBY_KARTY_MAKS][64], siec[64]; /* "" unknown */
 };
-enum { PW_W_SPRAWDZAM, PW_W_TAK, PW_W_NIE, PW_W_WIRTUALIZACJA, PW_W_PLYTA }; /* what the step says first */
+enum { PW_W_SPRAWDZAM, PW_W_TAK, PW_W_NIE, PW_W_WIRTUALIZACJA, PW_W_PLYTA, PW_W_BEZ_UEFI }; /* what the step says first */
 
 struct pw_widok {
     int krok;

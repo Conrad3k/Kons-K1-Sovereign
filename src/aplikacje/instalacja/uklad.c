@@ -38,7 +38,7 @@ int zainstalowany(void)
  * of the disks when there is nothing to copy and K1 runs from this computer's disk. */
 int karta_y(void)
 {
-    if (stan != S_LISTA || apl.w_powitaniu) /* the welcome screen: Ustawienia are not there yet */
+    if (stan != S_LISTA || apl.w_powitaniu || zrodlo == ZRODLO_BEZ_UEFI) /* the welcome screen: Ustawienia are not there yet */
         return KARTY_NIE_MA;
     if (zrodlo == 1)
         return wybrany >= 0 && dyski[wybrany].k1 ? dysk_y(n_dyskow) + 4 : KARTY_NIE_MA;

@@ -308,6 +308,8 @@ static const char *sposob(const struct pw_widok *w, int i, const char **t)
         return i == PW_INSTALUJ ? T("Zainstaluj od nowa") : T("Użyj K1 z tego komputera");
     }
     *t = i != PW_INSTALUJ ? T("Dysk tego komputera zostaje nietknięty.")
+         : w->komputer.znany && !(w->komputer.bity & K1_KOMP_UEFI)
+             ? T("Najpierw włącz UEFI. Bez niego K1 z dysku się nie uruchomi.")
          : w->instaluje   ? T("Na dysku tego komputera, także obok Windowsa. Zanim coś zniknie z dysku, K1 zapyta.")
                           : T("K1 nie widzi nośnika, z którego wystartował. Potrzebny jest pendrive z K1.");
     return i == PW_INSTALUJ ? T("Zainstaluj K1") : pendrive ? T("Używaj z pendrive'a") : T("Wypróbuj bez instalowania");

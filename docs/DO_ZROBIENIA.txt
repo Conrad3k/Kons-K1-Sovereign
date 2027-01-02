@@ -173,6 +173,8 @@ Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znika
 
 0.33.8 BETA:
   [ ] przesuwanie okien, otwieranie menu Start i przejście z ekranu hasła na pulpit: płynniejsze, a wygląd ten sam co przedtem
+  [ ] VirtualBox z domyślnymi ustawieniami (bez EFI, 512 MB): „Twój komputer” i Instalator mówią, co zmienić; po włączeniu EFI i 2 GB pamięci
+      instalacja, wyjęcie płyty i start z dysku
   [ ] kilka zimnych startów z rzędu: Bluetooth, Wi-Fi i czytnik kart są za każdym razem
 
 0.33.7 BETA (ADR 0139), najważniejsze na IdeaPadzie (4 GB):

@@ -662,8 +662,8 @@ Serif), dwa zdania, siedem kroków: numer w terakotowym kole, wiersz MokManagera
 ramce, Plex Mono) i klawisze jako klawisze. Pod kreską to, co działa na karcie: Enter, L, B, W.
 
 ## „Twój komputer” (0.29.0, ADR 0111)
-Krok karty powitalnej (640 × 520, jak reszta): u góry ramka z ikoną i jednym zdaniem — „Szybka grafika: tak / nie”, „Włącz
-wirtualizację w BIOS-ie” — pod nią tabelka: etykieta (`tekst3`) i wartość (Sans 15). Gdy K1 jeszcze pyta kartę: „Sprawdzam…”.
+Krok karty powitalnej (640 × 520, jak reszta): u góry ramka z ikoną i jednym zdaniem — „Szybka grafika: tak / nie”, „Wirtualizacja
+jest wyłączona”, „K1 wystartował bez UEFI” — pod nią tabelka: etykieta (`tekst3`) i wartość (Sans 15). Gdy K1 jeszcze pyta kartę: „Sprawdzam…”.
 
 ## Ekran ratunkowy (ADR 0058)
 Pełny ekran w tle `K1_NOC` (bez tapety — tryb ratunkowy nie czyta ustawień ze skarbca): znak K1 i „Kons K1” w lewym górnym

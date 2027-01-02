@@ -36,10 +36,11 @@ szybkiej grafiki na kartach NVIDIA i Intel Arc, hibernacji, usypiania po bezczyn
    Przeglądarkę i instaluje się na dysku maszyny.
    (Albo Actions → „K1 build and tests” → ostatnie zielone uruchomienie → Artifacts → `k1-<wersja>-obraz`.)
 2. **VirtualBox** (zalecany): Nowa maszyna → typ *Other Linux (64-bit)*. Dysk twardy jest potrzebny tylko do instalacji (co najmniej 8 GB).
-   - Pamięć: **1024 MB** wystarcza na sam pulpit, z Przeglądarką **4096 MB**; procesory: **2**.
+   - Pamięć: co najmniej **2048 MB**, z Przeglądarką **4096 MB**; procesory: **2**.
    - Mysz i klawiatura działają od razu. Urządzenie wskazujące może być myszą PS/2 albo tabletem USB (System → Płyta główna);
      z tabletem kursora nie trzeba „łapać”.
-   - „Włącz EFI” może być włączone albo nie.
+   - **Włącz EFI** (System → Płyta główna), jeśli chcesz zainstalować K1 na dysku maszyny: zainstalowany K1 uruchamia się tylko przez
+     UEFI. Z samej płyty K1 działa też bez niego, a Instalator powie, gdy go brakuje.
    - Ekran: kontroler **VMSVGA**, pamięć wideo **64 MB lub więcej** (większe rozdzielczości
      potrzebują więcej pamięci karty). Rozdzielczość wybiera się w K1:
      **Ustawienia → Ekran** (tam też wielkość interfejsu — „Skala”; w maszynie wirtualnej K1 dobiera zwykle 100 %). Gdyby przy VMSVGA obraz w ogóle się nie pojawił, zmień kontroler na
@@ -56,8 +57,8 @@ szybkiej grafiki na kartach NVIDIA i Intel Arc, hibernacji, usypiania po bezczyn
    (prawy Ctrl ją uwalnia). Polskie znaki: prawy Alt + litera (np. prawy Alt + a = ą).
 4. Wyłączenie: znak K1 na dolnym pasku → **Wyłącz**.
 
-Działa też w VMware (UEFI lub BIOS) i QEMU/virt-manager (karta `std` lub `virtio`; nie `vmware` —
-sterownik VMware nie działa z tą kartą QEMU); Hyper-V (generacja 1 i 2) ma swoje sterowniki od 0.33.6, ale nikt go jeszcze nie sprawdził.
+Działa też w VMware (UEFI lub BIOS; do instalacji na dysku UEFI) i QEMU/virt-manager (karta `std` lub `virtio`; nie `vmware` —
+sterownik VMware nie działa z tą kartą QEMU); Hyper-V (generacja 1 tylko z płyty, generacja 2 także z dysku) ma swoje sterowniki od 0.33.6, ale nikt go jeszcze nie sprawdził.
 
 ## Uruchom na laptopie; z pendrive'a, z zapisem danych
 Na pendrive jest osobny obraz: **`k1-X.Y.Z-usb.img.xz`** (Releases). Ma miejsce na dane użytkownika

@@ -68,6 +68,14 @@ int inst_kontroler_raid(void)
     return jest;
 }
 
+/* The ISO starts through a plain BIOS too (a virtual machine with EFI off), the disk K1 is installed on does not: its room
+ * would be wiped for a system nobody can start. The kernel of the tests, started without k1.efi, is no such start. */
+int inst_bez_uefi(void)
+{
+    struct stat st;
+    return stat(SYS "/firmware/efi", &st) != 0 && rdzen_wbudowany();
+}
+
 void inst_dyski_znane(void)
 {
     znak = k1_dyski_znak(SYS);

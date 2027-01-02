@@ -102,7 +102,8 @@ static void wyslij_liste(int okno, const struct k1_mapa *mapa)
         uint32_t w = l->zrodlo[0] ? wersja_partycji(l->zrodlo, &podpis, &ab) : 0;
         wyslij(okno, k1_komunikat_nowy(K1_KOM_INST_LISTA, 0, l->n,
                                        !l->zrodlo[0] ? (l->zrodel > 1 ? 2 : 0) : plyta_to_naped(l->zrodlo) ? 3 : 1, (int32_t)w,
-                                       w ? podpis : 0, l->n == 0 && inst_kontroler_raid()));
+                                       w ? podpis : 0, (l->n == 0 && inst_kontroler_raid() ? K1_INST_LISTA_RAID : 0) |
+                                                       (inst_bez_uefi() ? K1_INST_LISTA_BEZ_UEFI : 0)));
     }
     k1_log(TAG, "instalator: dysków %d, system do skopiowania: %s (okno: %s%s)", l->n,
            l->zrodlo[0] ? l->zrodlo : "brak (nie z pendrive'a ani płyty K1)", okna[okno].nazwa, mapa ? ", z mapą" : "");
@@ -155,6 +156,8 @@ int inst_zapis(int okno, int nr, int tryb)
     int fds[3], i, r;
     if (instalator()->pid > 0)
         return K1_INST_BLAD_TRWA; /* the other window's job (or this one's) still runs */
+    if (tryb == K1_INST_INSTALUJ && inst_bez_uefi())
+        return K1_INST_BLAD_UEFI;
     if ((i = inst_dysk_teraz(okno, nr, &teraz_l)) < 0)
         return i;
     d = &listy[okno].d[nr - 1];
