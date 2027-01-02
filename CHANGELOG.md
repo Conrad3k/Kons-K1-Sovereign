@@ -11,6 +11,75 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.34.0] — 2027-01-02
+
+**K1 installs from the ISO image, does not give up on a weak disk, and shares out memory by what you are looking at, so two heavy applications can open at once on a laptop with 4 GB. It also draws its desktop faster and knows a lot more hardware: USB headphones, newer Wi-Fi cards, touchpads, laptop speakers and virtual machines.**
+
+One release on the Main branch from the newest Beta (0.33.8 BETA, collecting 0.33.6, 0.33.7 and 0.33.8 BETA), checked by the owner. These are the three goals of the plan for 0.34.0 (#218): memory, the Installer and hardware. Some of the new drivers have not been tried on real hardware yet (RYZYKA R153), so reports are welcome.
+
+### Added
+- **The full ISO (#205, ADR 0136).** K1 can be installed from the disc, in a virtual machine too, with all its drivers and the Browser. The same ISO written to a USB stick works the same way.
+- **A spare copy of the system (ADR 0135).** Installing writes K1 to both A/B slots. When one of them cannot be read, the other starts, and the rescue screen offers “Start the spare copy”.
+- **USB headphones, microphones and speakers (ADR 0138).** They work after your consent, like a new keyboard. The last one plugged in plays; when it is gone, the computer's own card plays again. When a device cannot play in K1, K1 says why and the sound stays where it was.
+- **More hardware (ADR 0138).** Wi-Fi: Qualcomm 6/6E/7, Broadcom, Marvell. Touchpads: Elan, Synaptics over SMBus, Alps. Speaker amplifiers of laptops from about 2021: Cirrus CS35L41 and CS35L56, TI TAS2781. Older USB–Ethernet adapters. The picture, without fast graphics, on Intel Lunar Lake and Arc Battlemage, Radeons older than GCN and NVIDIA up to RTX 30. Virtual machines: Hyper-V, PVSCSI and LSI Logic disks.
+- **“No driver” in Settings → About:** the devices of this computer K1 cannot use yet.
+
+### Changed
+- **Memory is shared out by a plan (ADR 0137, 0139).** Each session first gets what its programs need, then what is on the screen gets more, and the rest goes to files kept at hand. A session that is opening is protected until it is up, and no session loses more than a quarter of its memory in a second. The window you work in also gets the processor first, and the cursor, the bar and the sound answer even on a full computer.
+- **Resources → Memory: “Who uses the memory”.** One bar for the whole computer: K1, every session with everything it costs, and what is free. The lighter part of a session is files K1 takes back when they are needed.
+- **Installing and updating a disk (ADR 0135).** The disk is tried before it is wiped: one that refuses writes is turned down with its data untouched. Failed writes are repeated and everything is compared at the end; an interrupted installation goes on where it stopped. When something fails, the window says what, where and why, whether the disk is empty now, and saves a report to a USB stick.
+- **Less work for every move of a window, menu and panel.** Measured on the build computer: the shadow of a window takes 0.05 ms instead of 0.87, the background of a panel 0.4 ms instead of 6.5. The pixels are the same as before.
+- **Driver loading.** A driver that hangs or fails no longer stops the rest, and the desktop waits for drivers 30 seconds at most.
+
+### Fixed
+- **A virtual machine without EFI.** K1 on a disk starts only with UEFI, while VirtualBox sets up a new machine without it. The welcome screen and the Installer now say what to switch on, before anything is written, and the welcome screen says when there is too little memory.
+- **The disc left in the drive after an installation.** The welcome screen says that K1 is already on this computer, and “Use the K1 on this computer” restarts straight from the disk.
+- **A USB device found at the very end of the start** (the Bluetooth of many laptops is on USB) no longer stays without a driver until the next start.
+- A damaged `grubenv` no longer stops an update from a USB stick, and an update over the network repeats failed writes of the boot files.
+- Settings → Updates shows the whole reason of a failed write instead of cutting it.
+
+### Under the hood
+- The code is that of 0.33.8 BETA; the details of each step are in the Beta entries below.
+- No change to what K1 keeps in the vault, in K1-EFI or in the announcements: from 0.34.0 one can go back to 0.33.5.
+- Housekeeping: one document about memory (`docs/komponenty/pamiec.md`), one planner instead of reactions in several places, one file for the parameters of sound cards and one for the shadow of windows; the documents were compared with the code and corrected.
+- Not in this version: internet from an iPhone and from LTE modems, the sound of the newest Intel laptops (SOF), cameras.
+
+### Po polsku
+
+**K1 instaluje się z obrazu ISO, nie poddaje się na słabym dysku i dzieli pamięć według tego, na co patrzysz, więc dwie ciężkie aplikacje można otworzyć naraz na laptopie z 4 GB. Szybciej rysuje też pulpit i zna dużo więcej sprzętu: słuchawki na USB, nowsze karty Wi-Fi, gładziki, głośniki laptopów i maszyny wirtualne.**
+
+Jedno wydanie na gałęzi Głównej z najnowszej Bety (0.33.8 BETA, zbierającej 0.33.6, 0.33.7 i 0.33.8 BETA), sprawdzone przez właściciela. To trzy cele planu 0.34.0 (#218): pamięć, Instalator i sprzęt. Części nowych sterowników nikt jeszcze nie sprawdził na prawdziwym sprzęcie (RYZYKA R153), więc zgłoszenia mile widziane.
+
+Opis w K1: Instalacja z obrazu ISO, pewniejszy Instalator z zapasową kopią systemu, pamięć dzielona według tego, co widać, szybsze rysowanie pulpitu, słuchawki na USB i sterowniki do wielu nowych kart Wi-Fi, gładzików i głośników.
+
+### Dodane
+- **Pełne ISO (#205, ADR 0136).** K1 można zainstalować z płyty, także w maszynie wirtualnej, ze wszystkimi sterownikami i Przeglądarką. To samo ISO nagrane na pendrive działa tak samo.
+- **Zapasowa kopia systemu (ADR 0135).** Instalacja zapisuje K1 w obu miejscach A/B. Gdy jednego nie da się odczytać, startuje drugie, a ekran ratunkowy ma „Uruchom zapasową kopię”.
+- **Słuchawki, mikrofony i głośniki na USB (ADR 0138).** Działają po zgodzie, jak nowa klawiatura. Gra to, co podłączono ostatnio, a po wyjęciu znów karta komputera. Gdy urządzenie nie zagra w K1, K1 mówi dlaczego, a dźwięk zostaje tam, gdzie był.
+- **Więcej sprzętu (ADR 0138).** Wi-Fi: Qualcomm 6/6E/7, Broadcom, Marvell. Gładziki: Elan, Synaptics przez SMBus, Alps. Wzmacniacze głośników laptopów od ok. 2021 r.: Cirrus CS35L41 i CS35L56, TI TAS2781. Starsze przejściówki USB–Ethernet. Sam obraz, bez szybkiej grafiki: Intel Lunar Lake i Arc Battlemage, Radeony sprzed GCN, NVIDIA do RTX 30. Maszyny wirtualne: Hyper-V, dyski PVSCSI i LSI Logic.
+- **„Bez sterownika” w Ustawieniach → Informacje:** urządzenia tego komputera, których K1 jeszcze nie umie użyć.
+
+### Zmienione
+- **Pamięć dzielona według planu (ADR 0137, 0139).** Każda sesja dostaje najpierw to, czego potrzebują jej programy, potem więcej ma to, co widać, a reszta idzie na pliki pod ręką. Otwierająca się sesja jest chroniona, dopóki nie wstanie, i żadna nie traci więcej niż jednej czwartej swojej pamięci na sekundę. Okno, w którym się pracuje, ma też pierwszeństwo do procesora, a kursor, pasek i dźwięk odpowiadają nawet na pełnym komputerze.
+- **Zasoby → Pamięć: „Kto zajmuje pamięć”.** Jeden pasek na cały komputer: K1, każda sesja ze wszystkim, co kosztuje, i to, co wolne. Jaśniejsza część sesji to pliki, które K1 odbierze, gdy będą potrzebne.
+- **Instalacja i aktualizacja dysku (ADR 0135).** Dysk jest próbowany przed czyszczeniem: taki, który odmawia zapisu, odpada z nietkniętymi danymi. Nieudane zapisy się powtarzają, a na końcu wszystko jest porównywane; przerwana instalacja idzie dalej od miejsca, w którym stanęła. Gdy coś zawiedzie, okno mówi co, gdzie i dlaczego, czy dysk jest teraz pusty, i zapisuje raport na pendrive.
+- **Mniej pracy przy każdym ruchu okna, menu i panelu.** Zmierzone na komputerze, który buduje K1: cień okna zajmuje 0,05 ms zamiast 0,87, a tło panelu 0,4 ms zamiast 6,5. Piksele są te same co przedtem.
+- **Ładowanie sterowników.** Sterownik, który się zawiesi albo padnie, nie zatrzymuje reszty, a pulpit czeka na sterowniki najwyżej 30 sekund.
+
+### Naprawione
+- **Maszyna wirtualna bez EFI.** K1 z dysku uruchamia się tylko przez UEFI, a VirtualBox ustawia nową maszynę bez niego. Ekran powitalny i Instalator mówią teraz, co włączyć, zanim cokolwiek zostanie zapisane, a ekran powitalny ostrzega też, gdy pamięci jest za mało.
+- **Płyta zostawiona w napędzie po instalacji.** Ekran powitalny mówi, że K1 jest już na tym komputerze, a „Użyj K1 z tego komputera” uruchamia go od razu z dysku.
+- **Urządzenie USB znalezione pod sam koniec startu** (Bluetooth wielu laptopów jest na USB) nie zostaje już bez sterownika do następnego uruchomienia.
+- Uszkodzony `grubenv` nie zatrzymuje już aktualizacji z pendrive'a, a aktualizacja przez sieć powtarza nieudane zapisy plików startowych.
+- Ustawienia → Aktualizacje pokazują cały powód nieudanego zapisu zamiast uciętego.
+
+### Od środka
+- Kod jest ten sam co w 0.33.8 BETA; szczegóły kolejnych kroków są we wpisach Bety niżej.
+- Bez zmian w tym, co K1 trzyma w skarbcu, w K1-EFI i w ogłoszeniach: z 0.34.0 można wrócić do 0.33.5.
+- Porządki: jeden dokument o pamięci (`docs/komponenty/pamiec.md`), jeden plan zamiast reakcji w kilku miejscach, jeden plik z parametrami kart dźwiękowych i jeden z cieniem okien; dokumenty porównane z kodem i poprawione.
+- Nie w tej wersji: internet z iPhone'a i z modemów LTE, dźwięk najnowszych laptopów Intela (SOF), kamery.
+
+
 ## [0.33.8] BETA — 2027-01-02
 
 **The Installer no longer puts K1 where it could not start: in a virtual machine without EFI it says what to switch on, before it touches the disk. K1 also draws its desktop faster, with every pixel the same as before, and a device that shows up at the very end of the start gets its driver.**

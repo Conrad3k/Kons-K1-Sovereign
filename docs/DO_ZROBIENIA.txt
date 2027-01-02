@@ -6,9 +6,9 @@ właściciela, sprawdzenia na laptopach, rozwiązania tymczasowe. Kroki bieżąc
 Bez historii: co się zmieniło — CHANGELOG.md, decyzje i powody - docs/adr/; zamknięte plany - w historii git.
 Dokument jest bezosobowy: „właściciel” to opiekun projektu (decyzje produktowe, testy na sprzęcie), „asystent” — każdy
 asystent pracujący w repo (AGENTS.md).
-Stan: 0.33.8 (Beta; Główna 0.33.5) — pewny zapis na dysk i pełne ISO, podział pamięci z planem, więcej sprzętu (ADR 0135–0139).
-Temat: ostatnie kroki przed 0.34.0 (zgłoszenie #218).
-Data: 2027-01-01.
+Stan: 0.34.0 (Główna i Beta) — pewny zapis na dysk i pełne ISO, podział pamięci z planem, więcej sprzętu (ADR 0135–0139).
+Temat: następny ustala właściciel.
+Data: 2027-01-02.
 Oznaczenia:  [!] decyzja albo działanie właściciela [ ] do zrobienia [~] częściowo [x] zrobione
 Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w toku: <Asystent>, gałąź …]”.
   
@@ -17,14 +17,6 @@ Praca wielu asystentów (AGENTS.md): punkt, który ktoś zaczyna, dostaje „[w 
     [!] klucz podpisu: środowisko `release-signing` z gałęziami `main` i `beta` i sekretem w środku (docs/INSTRUKCJA.md, „Klucz podpisu”, 3–5);
         stary sekret repozytorium usunąć dopiero potem (ADR 0125)
     [!] reguła gałęzi „Main i Beta; Zakaz Usuwania”: dodać „Block force pushes”
-
-Zgłoszenie #218 — w 0.33.6, 0.33.7 i 0.33.8 BETA; 0.34.0 (Główna) na słowo właściciela, po sprawdzeniu na sprzęcie (punkt 4):
-    [x] instalator: próba dysku przed kasowaniem, pewny zapis, zapasowa kopia systemu, czytelna awaria (ADR 0135)
-    [x] pełne ISO: instalacja, sterowniki i Przeglądarka z płyty (zgłoszenie #205, ADR 0136)
-    [x] pamięć: podział z planem, alarm jądra o braku pamięci, Zasoby mówią, kto ją zajmuje (ADR 0137, 0139)
-    [x] sterowniki: ładowacz, który się podnosi, i nowy sprzęt (ADR 0138)
-    [x] audyt 0.33.6: poprawki i dokumentacja (0.33.7)
-    [x] drugi audyt: kod 0.33.6 i 0.33.7, szybsze rysowanie, dokumentacja (0.33.8)
 
 
 1. DO ZROBIENIA PRZY OKAZJI (bez ustalonej daty, konkretnej wersji itp)
@@ -44,7 +36,8 @@ Zgłoszenie #218 — w 0.33.6, 0.33.7 i 0.33.8 BETA; 0.34.0 (Główna) na słowo
 Za nami: 0.8 Pliki, 0.9 Sieć, 0.10 Strefy, 0.11 Pliki ze stref, 0.12 Dźwięk, 0.13 Bezpieczny start, 0.14 Aplikacje i Uniwersalizm,
 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.23 Laptop, 0.24 Zasoby, 0.25 Wersje aplikacji ze
 Sklepu, 0.26 Fundamenty, 0.27 Wydajność, 0.28 Dwa języki, pliki bez pytań i LibreOffice, 0.29 Spokojny
-start i sen, 0.30 Gładzik, pendrive'y i dokumenty, 0.31 Bluetooth, 0.32 Powiadomienia, 0.33 Modularność jądra — szczegóły w CHANGELOG.md.
+start i sen, 0.30 Gładzik, pendrive'y i dokumenty, 0.31 Bluetooth, 0.32 Powiadomienia, 0.33 Modularność jądra,
+0.34 Pewna instalacja, pamięć i sprzęt — szczegóły w CHANGELOG.md.
 Wersje: MINOR (0.28, 0.29…) = nowy temat z mapy; PATCH (0.29.1…) = kolejne kroki i poprawki w temacie. Wersje PATCH
 z poprawionym jądrem i pakietami przeglądarki wydaje też robot (ADR 0047), a K1 na dysku pobiera każde wydanie sam
 (ADR 0046) — pendrive tylko do nowych instalacji.
@@ -171,22 +164,15 @@ Dźwięk:
 Tylko to, czego nikt jeszcze nie sprawdził na laptopie; sprawdzone punkty znikają. Co wyjdzie źle — zgłoszenie na GitHubie
 (etykiety „feedback”, „błąd”, „pomysł”) albo w czacie, najlepiej z raportem (Ustawienia → Informacje → „Zapisz raport na pendrive”).
 
-0.33.8 BETA:
-  [ ] przesuwanie okien, otwieranie menu Start i przejście z ekranu hasła na pulpit: płynniejsze, a wygląd ten sam co przedtem
-  [ ] VirtualBox z domyślnymi ustawieniami (bez EFI, 512 MB): „Twój komputer” i Instalator mówią, co zmienić; po włączeniu EFI i 2 GB pamięci
-      instalacja i start z dysku, także z płytą w napędzie; maszyna z K1 zainstalowanym kiedyś bez EFI: „Użyj K1 z tego komputera”
+0.33.8 BETA (z nią 0.33.6 i 0.33.7 BETA) właściciel sprawdził przed przeniesieniem do Głównej (2027-01-02). Zostaje to, czego nie widać od razu
+(ADR 0135–0139):
   [ ] kilka zimnych startów z rzędu: Bluetooth, Wi-Fi i czytnik kart są za każdym razem
-
-0.33.7 BETA (ADR 0139), najważniejsze na IdeaPadzie (4 GB):
-  [ ] od razu po starcie otworzyć Discorda i Przeglądarkę jedno po drugim: kursor i pasek cały czas reagują, oba okna wstają, żadne się nie zamyka
   [ ] Zasoby → Pamięć przy obu oknach: pasek „Kto zajmuje pamięć” zgadza się z „W użyciu”; po schowaniu Discorda jego część maleje
   [ ] kilka ciężkich kart i Discord w tle: okno, w którym się pracuje, nie zacina się; gdy się zacina, raport na pendrive zaraz po tym
   [ ] słuchawki albo przejściówka USB, która nie gra 48 kHz stereo (rzadkie): okienko „To urządzenie nie zagra w K1”, dźwięk zostaje w laptopie
-
-0.33.6 BETA (ADR 0135–0138):
-  [ ] aktualizacja laptopa z Bety przez sieć; potem gładzik, dźwięk z głośników, Wi-Fi i Bluetooth działają jak przedtem (każdy z trzech laptopów)
+  [ ] aktualizacja laptopa przez sieć; potem gładzik, dźwięk z głośników, Wi-Fi i Bluetooth działają jak przedtem (każdy z trzech laptopów)
   [ ] instalacja z pendrive'a na dysk SATA SSD i NVMe; w trakcie wyłączyć komputer i zacząć jeszcze raz: druga próba jest krótsza
-  [ ] ISO: nowa maszyna w VirtualBoxie — „Zainstaluj K1” z ekranu powitalnego; to samo ISO nagrane na pendrive — start i instalacja na laptopie
+  [ ] ISO nagrane na pendrive: start i instalacja na laptopie
   [ ] słuchawki albo przejściówka USB-C: pytanie o zgodę, dźwięk i mikrofon, po wyjęciu gra laptop
   [ ] Ustawienia → Informacje: wiersz „Bez sterownika” — czy to prawda (kamera powinna tam być)
   [ ] Zephyrus: druga karta śpi jak przedtem (pobór prądu na baterii)
