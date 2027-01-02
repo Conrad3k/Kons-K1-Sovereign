@@ -29,7 +29,8 @@ na podstawie `modalias` sprzętu. Dzięki wydzieleniu go poza nadzorcę sam nadz
   pochodzącym z `K1_KLUCZ_PODPISU`) i nie pozwala na wyładowywanie modułów (`CONFIG_MODULE_UNLOAD=n`).
 - Podczas blokady ekranu (`blokada_trwa()`) oraz na ekranie hasła przy starcie i po wylogowaniu (`etap_startu() != E_PULPIT`)
   nadzorca wstrzymuje ładowanie modułów dla gorąco podłączanych urządzeń i wykonuje ponowne skanowanie dopiero po
-  odblokowaniu albo wejściu na pulpit (`ladowacz_odblokowano()`).
+  odblokowaniu albo wejściu na pulpit (`ladowacz_odblokowano()`). Tak samo urządzenie, o którym jądro powie po ostatnim przeglądzie
+  przy starcie (USB szuka swoich jeszcze w trakcie). Gdy kolejka zdarzeń jądra się przepełni i po śnie — przegląd wszystkich urządzeń.
 
 ## Opiekun i pracownik
 Nadzorca nie może uruchomić ładowacza drugi raz (po zamknięciu swojej klatki nie ma już `CAP_SYS_MODULE`), więc ładowacz pilnuje się sam.

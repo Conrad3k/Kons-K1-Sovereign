@@ -11,6 +11,45 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.8] BETA — 2027-01-02
+
+**K1 draws its desktop faster, and a device that shows up at the very end of the start gets its driver. Shadows, panels and fades cost a fraction of the processor time they did, with every pixel the same as before.**
+
+The second audit before 0.34.0 (#218): the code of 0.33.6 and 0.33.7 read once more, the documents compared with the code, and the work the processor does for every picture of the desktop made cheaper.
+
+### Changed
+- **Less work for every move of a window, menu and panel.** Measured on the build computer: the shadow of a window takes 0.05 ms instead of 0.87, the background of a panel 0.4 ms instead of 6.5, the cross-fade from the password screen 1.9 ms instead of 3.8, and the whole window of Resources half of what it did. A weak laptop gains the most, above all without fast graphics.
+
+### Fixed
+- **A USB device found at the end of the start no longer stays without a driver.** The kernel looks for USB devices while K1 starts; one it told of a moment after the last look (the Bluetooth of many laptops is on USB) was forgotten until the next start. Now K1 looks again at the desktop, and also when the kernel tells of more devices at once than its queue holds.
+
+### Under the hood
+- The same pixels: the new drawing is compared with the old formulas, value by value, in `test_cien` and `test_nakladanie`, and the reference pictures of the windows did not change.
+- The shadow of windows has its own file (`src/ekran/cien.c`); rows of pixels are drawn four at a time (`src/grafika/k1_nakladanie.h`).
+- All of K1's code went through the static analyzer of Clang for the first time; every warning was checked by hand and none was a bug.
+- The documents say again what the code does: numbers of the sandboxes, the memory alarm, the texts of windows. They no longer repeat the version of the kernel, which the robot changes.
+
+### Po polsku
+
+**K1 szybciej rysuje pulpit, a urządzenie, które zgłosi się na samym końcu startu, dostaje swój sterownik. Cienie, panele i przenikanie kosztują ułamek dawnego czasu procesora, a każdy piksel jest ten sam co przedtem.**
+
+Drugi audyt przed 0.34.0 (#218): kod 0.33.6 i 0.33.7 przeczytany jeszcze raz, dokumenty porównane z kodem, a praca, którą procesor wykonuje przy każdym obrazie pulpitu, jest tańsza.
+
+Opis w K1: Szybsze rysowanie okien, menu i paneli oraz sterownik dla urządzeń USB, które zgłaszają się pod koniec startu.
+
+### Zmienione
+- **Mniej pracy przy każdym ruchu okna, menu i panelu.** Zmierzone na komputerze, który buduje K1: cień okna zajmuje 0,05 ms zamiast 0,87, tło panelu 0,4 ms zamiast 6,5, przenikanie z ekranu hasła 1,9 ms zamiast 3,8, a całe okno Zasobów połowę tego co dawniej. Najwięcej zyskuje słaby laptop, zwłaszcza bez szybkiej grafiki.
+
+### Naprawione
+- **Urządzenie USB znalezione pod koniec startu nie zostaje już bez sterownika.** Jądro szuka urządzeń USB jeszcze w trakcie startu K1; o takim, które zgłosiło chwilę po ostatnim przeglądzie (Bluetooth wielu laptopów jest na USB), K1 zapominał do następnego startu. Teraz szuka jeszcze raz przy pulpicie, a także wtedy, gdy jądro zgłosi naraz więcej urządzeń, niż mieści jego kolejka.
+
+### Od środka
+- Te same piksele: nowe rysowanie jest porównywane z dawnymi wzorami wartość po wartości w `test_cien` i `test_nakladanie`, a zrzuty wzorcowe okien się nie zmieniły.
+- Cień okien ma własny plik (`src/ekran/cien.c`); wiersze pikseli rysują się po cztery naraz (`src/grafika/k1_nakladanie.h`).
+- Cały kod K1 przeszedł po raz pierwszy przez analizator statyczny Clanga; każde ostrzeżenie zostało sprawdzone ręcznie i żadne nie było błędem.
+- Dokumenty znów mówią to, co robi kod: liczby klatek, alarm pamięci, teksty okien. Nie powtarzają już wersji jądra, którą zmienia robot.
+
+
 ## [0.33.7] BETA — 2027-01-01
 
 **Two heavy applications can open at once on a 4 GB laptop without bringing it to its knees. K1 now plans the computer's memory instead of reacting to the lack of it: what you see comes first, nobody is promised memory the computer does not have, and no application loses a large piece of it at once. Resources shows who uses the memory, and the numbers add up. Also: USB sound cards K1 cannot play on are told so, and network updates repeat failed writes.**

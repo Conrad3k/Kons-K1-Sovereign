@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | PRZETESTOWANE (0.1) — start w QEMU, testy `scripts/test-m1.sh` |
-| **Wersja** | 7.3.5 — najnowsza linia stabilna, nie długoterminowa (`jadro/wersja.env`; od 0.10.5 krok 7, D14, T20 — wcześniej 6.18 LTS), decyzje: ADR 0003 |
+| **Wersja** | najnowsza linia stabilna, nie długoterminowa; numer w `jadro/wersja.env` podnosi robot (ADR 0047), decyzje: ADR 0003 |
 | **Pliki** | `jadro/k1.config` (fragment Kconfig), `jadro/cmdline` (testy), `jadro/cmdline-wydanie` (`k1.efi`, 0.13.0), `jadro/klucze/`, `scripts/zbuduj-jadro.sh`, `scripts/zbuduj-sterowniki.sh`, `narzedzia/klucz_modulow.py`, `narzedzia/indeks_modulow.py` (moduły i `sterowniki.img`, ADR 0134); zamknięte jądro: `jadro/k1-zamkniete.config`, `scripts/zbuduj-k1efi.sh`, klucz Secure Boot: `narzedzia/klucz_sb.py` (ADR 0022) |
 
 ## Cel
@@ -41,7 +41,7 @@ przejmuje obraz BIOS-u) — lista „co sprawdzić”.
 
 ## Zabezpieczenia i odstępstwa od KSPP
 Lista KSPP: `scripts/sprawdz-kspp.sh` (dane z kernel-hardening-checker v0.6.17.1). Wynik dla
-7.3.5 (0.10.5 krok 7 — ten sam co dla 6.18.60 poza jedną nową nazwą, niżej) i powód każdej różnicy:
+linii 7.3 i powód każdej różnicy:
 
 | Opcja wg KSPP | Dlaczego u nas inaczej |
 |---|---|
