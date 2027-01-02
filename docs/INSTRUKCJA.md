@@ -4,7 +4,7 @@ Jak uruchomić K1 w maszynie wirtualnej i na laptopie, zainstalować go, aktuali
 zbudować i przetestować. Opis projektu i polityka bezpieczeństwa: [`README.pl.md`](../README.pl.md)
 (po angielsku: [`README.md`](../README.md)), [`SECURITY`](../SECURITY). Plan i testy na sprzęcie: [`DO_ZROBIENIA.txt`](DO_ZROBIENIA.txt).
 
-## Co już jest (0.33.6)
+## Co już jest (0.33.7)
 - **Gdzie działa:** maszyna wirtualna, pendrive i dysk laptopa. Sprawdzone laptopy: ThinkPad X230, Lenovo IdeaPad 110, ASUS ROG
   Zephyrus G14 (2022). Instalator bierze cały dysk albo miejsce **obok Windowsa**; Windows zostaje.
 - **Język i wygląd:** polski albo angielski, strefa czasowa (34 strefy w Ustawienia → Data i czas, także dla przeglądarki i aplikacji ze Sklepu), motyw jasny albo ciemny, tapeta wbudowana albo z własnego zdjęcia, skala 75–150 %
@@ -114,6 +114,9 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    F12 → dysk), a zaszyfrowane dane użytkownika mają cały dysk. Język i motyw zostają takie jak
    na pendrivie; innych danych z pendrive'a K1 nie przenosi (nowe konto). **Ustaw hasło** (punkt 6) — bez niego złodziej laptopa może odczytać dane. Dysk: co najmniej 4 GB (K1 zajmuje
    3 GB na system i jego aktualizacje, reszta to dane).
+   **Gdy instalacja się nie uda**, okno mówi, co się stało, gdzie (dysk, pendrive albo płyta) i co teraz zrobić; druga próba zaczyna
+   tam, gdzie skończyła się pierwsza. „Zapisz raport na pendrive” zbiera wszystko, co potrzebne do zgłoszenia. K1 najpierw próbuje dysku,
+   a dopiero potem coś na nim usuwa. Na dysku są dwie kopie systemu: gdy jedna się zepsuje, tryb ratunkowy uruchomi drugą.
    **Instalacja obok Windowsa** (Windows zostaje; K1 bierze tylko wolne miejsce, najmniej 16 GB):
    1. W Windowsie **zapisz klucz odzyskiwania BitLockera**, jeśli dysk jest zaszyfrowany: wyszukaj „Zarządzaj funkcją
       BitLocker” → „Utwórz kopię zapasową klucza odzyskiwania” (albo konto Microsoft → urządzenia). Windows może raz o niego
@@ -161,10 +164,11 @@ zapisuje na dysku laptopa** — zmienia go tylko Instalator (punkt 7). Pendrive 
    (bywa w „CPU Configuration”): *Enabled*; F10 zapisuje. Bez tego K1 powie, że przeglądarka nie może ruszyć. Sesje
    (okienko „Którą sesję otworzyć?” po kliknięciu Przeglądarki): **Ogólna** i **Bank** pamiętają zalogowania, zakładki i historię (zaszyfrowane
    w danych K1), **Prywatna** zapomina wszystko po zamknięciu. Ustawienia → **Przeglądarka**: pamięta / zapomina, zmiana
-   nazwy, „Wyczyść dane…”. **Pamięć:** sesja bierze tyle pamięci, ile w tej chwili potrzebuje (najwyżej pamięć
-   komputera minus 768 MB na 4 GB albo 1 GB na 8 GB, które K1 zostawia sobie), a nieużywaną oddaje K1 sama po kilku
-   sekundach; na 4 GB zmieszczą się dwie lekkie sesje naraz. Gdy pamięci zaczyna brakować, K1 najpierw zabiera ją
-   sesjom w tle, potem pokazuje okienko „Mało pamięci” z sesjami i „Zamknij”; ile używa każda sesja — w Zasobach.
+   nazwy, „Wyczyść dane…”. **Pamięć:** K1 dzieli pamięć komputera co sekundę: najpierw każda sesja dostaje to, czego potrzebuje,
+   potem więcej ma to, co widać na ekranie. 768 MB na komputerze z 4 GB (1 GB od 6 GB) zostaje dla K1. Na 4 GB zmieszczą się
+   Przeglądarka i Discord albo dwie lekkie sesje. Gdy pamięci zaczyna brakować, K1 zabiera po trochu sesjom w tle, potem pokazuje okienko
+   „Mało pamięci” z sesjami i „Zamknij”. **Zasoby → Pamięć** pokazują, kto ją zajmuje; jaśniejsza część paska to pliki, które
+   sesja trzyma pod ręką, a K1 odbierze, gdy będą potrzebne (więcej: [`pamiec.md`](komponenty/pamiec.md)).
 
 ## Klucz podpisu (opiekun repozytorium, jednorazowo)
 Wydania K1 podpisuje GitHub kluczem, który zna tylko właściciel repozytorium (i GitHub). **Klucz nie trafia nigdzie

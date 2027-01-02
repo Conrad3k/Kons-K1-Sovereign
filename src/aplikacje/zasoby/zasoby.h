@@ -3,7 +3,7 @@
  * in the panel beside them):
  *   main.c — the window, the data from nadzorca, the click;
  *   plakietki.c — the column of badges (one table, K1_PLAKIETKI);
- *   system.c — the processor, memory and battery panels, the sessions and services;
+ *   system.c — the processor and battery panels, the services; pamiec.c — the memory panel: who takes it;
  *   siec.c — the network panel; karta.c — the graphics cards' panels (0.10.10 step 2; two cards: 0.24.2);
  *   wykres.c — the chart, the headings, the percent;
  *   urzadzenia.c, modele.c — the devices' names in the panels' title rows (0.24.1). */
@@ -30,7 +30,7 @@
 
 extern struct k1_apl apl;
 extern struct zasoby_strefa {
-    int32_t uzywa, moze, znana;
+    int32_t zajmuje, pliki, znana; /* MiB: everything it takes; of it the page cache K1 takes back when it needs it */
     char nazwa[K1_STREFA_NAZWA_MAKS + 1]; /* the session's name from nadzorca (the user's text: never in the log) */
 } strefy[K1_STREFY_MAKS + 1];
 
@@ -53,10 +53,17 @@ void system_dane(const struct k1_komunikat *k);
 int32_t procesor_promile(void);
 void procesor_opis(char *buf, size_t n);
 void rysuj_procesor(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
+void rysuj_uslugi(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
+int sesje_teraz(int *nr); /* the running zones nadzorca told us about: their numbers, how many */
+extern struct pamiec_teraz {
+    int32_t uzyta, calk;     /* MiB */
+    int32_t promile[PROBKI]; /* the last minute; valid: the last `probek` */
+    int probek;
+} pamiec;
 int32_t pamiec_promile(void);
 void pamiec_opis(char *buf, size_t n);
 void pamiec_model(char *buf, size_t n); /* 0.24.1: how much memory the computer has */
-void rysuj_pamiec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y);
+void rysuj_pamiec(struct k1_obraz *o, const struct k1_motyw *m, int32_t y); /* pamiec.c */
 int bateria_jest(void);       /* a battery is in (its badge shows) */
 int32_t bateria_promile(void); /* its charge */
 void bateria_opis(char *buf, size_t n);

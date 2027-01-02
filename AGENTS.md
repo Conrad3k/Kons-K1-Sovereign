@@ -15,7 +15,7 @@ statycznie z musl. Budowany skryptami w `scripts/`, testowany w QEMU, CI w GitHu
 - Mapa repo, konwencje, wersje: `docs/ARCHITEKTURA.md`. Testy: `docs/TESTY.md`. Wygląd: `docs/WYGLAD.md`.
   Pojęcia (jedno słowo = jedno znaczenie): `docs/SLOWNIK.md`.
 - Historia zmian: `CHANGELOG.md`; wersja: `VERSION` (SemVer, tagi `k1-vX.Y.Z`).
-- **Plan — jedno miejsce (ADR 0035):** co teraz, mapa drogi (wersje MINOR z tematami: 0.14 Aplikacje, 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.25 Wersje aplikacji, 0.29 Spokojny start i sen…),
+- **Plan — jedno miejsce (ADR 0035):** co teraz, mapa drogi (wersje MINOR z tematami: 0.14 Aplikacje, 0.15–0.18 porządki, 0.19 Przeprowadzka, 0.21 Skalowanie, 0.22 Gałąź Beta, 0.25 Wersje aplikacji, 0.29 Spokojny start i sen, 0.33 Modularność jądra, 0.34 Pewna instalacja, pamięć i sprzęt…),
   otwarte decyzje: `docs/DO_ZROBIENIA.txt`; kroki bieżącej wersji: jej plan `docs/PLAN-<wersja>.txt` (jeden krok =
   jeden czat = jeden PR, zakres zamrożony). Tu stanu nie powtarzamy.
 
@@ -166,6 +166,7 @@ poprawia się w tym samym PR-ze.
 | `docs/komponenty/jezyki.md` | **dwa języki**: jak działają, jak napisać tekst, jaki angielski, co pilnuje kompletu |
 | `docs/komponenty/*.md` | każda usługa: cel, granica zaufania, uprawnienia, kanały, testy |
 | `docs/komponenty/szybka-grafika.md`, `raptor-bridge.md` | przewodniki po dwóch największych drogach strefy: grafika i filmy kartą (Mesa → VMM → pośrednik → karta → warstwa ekranu) i sieć (przekaźnik → vsock → VMM z łącznikiem → nadzorca) |
+| `docs/komponenty/pamiec.md` | pamięć komputera (RAM): kto ile dostaje, podział z planem, otwieranie kilku aplikacji, brak pamięci, jak czytać Zasoby |
 | `docs/RYZYKA.md`, `docs/ZALEZNOSCI.md`, `docs/WYGLAD.md` | znane braki, obce biblioteki, ustalenia wyglądu |
 | `docs/INSTRUKCJA.md` | instrukcja: maszyna wirtualna, pendrive, instalacja, aktualizacje, Secure Boot, budowa i testy (README pisze opiekun projektu) |
 | `docs/ENGLISH/` | angielskie wersje `ARCHITEKTURA.md`, `INSTRUKCJA.md` i `RYZYKA.md`; zmiana w polskim idzie od razu też do nich, a gdy się różnią, liczy się polski |
@@ -201,7 +202,7 @@ firmware UEFI → shim (Microsoft) → GRUB (Canonical) → k1.efi z miejsca A a
 → /rdzen/init (PID 1): sysctl, montowania, sieroty, sygnały, wyłączanie
 → /rdzen/system/nadzorca (root): usługi i aplikacje w klatkach, kanały, logi, restarty
      ladowacz (116, przed usługami; ADR 0134): startowany przed klatką nadzorcy, montuje sterowniki.img (dm-verity)
-       w /rdzen/jadro/sterowniki i ładuje podpisane moduły jądra; w trybie ratunkowym, na ISO albo bez obrazu blokuje
+       w /rdzen/jadro/sterowniki i ładuje podpisane moduły jądra; w trybie ratunkowym albo bez obrazu blokuje
        kernel.modules_disabled=1 i kończy pracę
      skarbiec (103) → ekran (101) → wejscie (100) → gui (102) albo logowanie (104, gdy jest hasło)
      aplikacje (200+) na prośbę gui; instalator (105) na prośbę okna Instalatora; czytnik (106) na prośbę Plików, pisarz (113) po geście w Plikach (zapis na pendrive, ADR 0116), dekoder (107) na prośbę Plików i Podglądu;
@@ -235,6 +236,9 @@ Szczegóły dróg przez cały system (pełny tekst: `docs/ARCHITEKTURA.md`, „N
   w `strefy/sklep.txt`, katalog w wydaniu `k1-sklep`, robot aplikacji — `docs/komponenty/sklep.md`, `robot.md`.
 - **Szybka grafika i filmy kartą** (ADR 0049, 0063, 0079): Mesa w strefie → VMM → pośrednik → karta —
   `docs/komponenty/szybka-grafika.md`; sieć stref (Raptor Bridge) — `docs/komponenty/raptor-bridge.md`.
+- **Pamięć komputera** (ADR 0044, 0137, 0139): nadzorca dzieli ją co sekundę według planu, pierwszeństwo ma to, co widać — `docs/komponenty/pamiec.md`.
+- **Instalacja i pełne ISO** (ADR 0135, 0136): próba dysku przed czyszczeniem, sprawdzony zapis, system w obu miejscach A/B; płyta niesie tę samą
+  partycję K1-EFI co pendrive — `docs/komponenty/instalator.md`.
 - **Aktualizacje** (ADR 0021, 0022, 0046, 0056): podpisany manifest, miejsca A/B w K1-EFI, próba i zatwierdzenie,
   ogłoszenie z czasem serwera, zwłoka 20 minut — `docs/komponenty/aktualizacja.md`, `instalator.md`.
 - **Klucz K1 przy pierwszym starcie z Secure Boot** (ADR 0108): karta w GRUB-ie → MokManager — `docs/komponenty/instalator.md`.
@@ -278,7 +282,7 @@ zaufania, uprawnienia, kanały, komunikaty, testy) — `docs/komponenty/<nazwa>.
 | `src/posrednik/` | `system/posrednik` | pośrednik grafiki: native context i915 i amdgpu dla stref | `posrednik.md` |
 | `src/dzwiek/` | `system/dzwiek` | jedyny proces z kartą dźwiękową: mieszanie, głośność, mikrofon, korektor, dźwięk przestrzenny | `dzwiek.md` |
 | `src/bluetooth/` | `system/bluetooth` | parowanie i urządzenia Bluetooth: klawiatury, myszy, dźwięk SBC do słuchawek | `bluetooth.md` |
-| `src/czytnik/`, `src/pisarz/` | `system/czytnik`, `src/pisarz` | pendrive: odczyt (FAT, exFAT, NTFS); zapis po geście użytkownika (FAT16, FAT32, exFAT) | `czytnik.md`, `pisarz.md` |
+| `src/czytnik/`, `src/pisarz/` | `system/czytnik`, `system/pisarz` | pendrive: odczyt (FAT, exFAT, NTFS); zapis po geście użytkownika (FAT16, FAT32, exFAT) | `czytnik.md`, `pisarz.md` |
 | `src/zwiadowca/` | `system/zwiadowca` | czyta za nadzorcę K1-EFI, tablice partycji i wpisy UEFI; jeden proces na pytanie | `zwiadowca.md` |
 | `src/dekoder/`, `src/dekoder_muzyki/` | `system/dekoder…` | jednorazowe procesy: obraz → piksele, plik muzyki → opis albo próbki | `dekoder.md`, `dekoder_muzyki.md` |
 | `src/aplikacje/<program>/` | `aplikacje/<program>` | Zegar, Notatki, Ustawienia, Zasoby, Instalator, Kalkulator, Pliki, Wybór pliku, Podgląd, Muzyka, Sklep | `aplikacje.md` (wspólne i małe okna), `ustawienia.md`, `zasoby.md`, `pliki.md`, `sklep.md` |
@@ -508,7 +512,7 @@ zamknięty plan usuwa się z repozytorium — zostaje w historii git; plany do 0
 repozytorium projektu, Conrad3k/Kons-OS). Nie powtarzaj stanu w innych plikach.
 Etapy to wersje MINOR z tematem: **0.8 Pliki** → **0.9 Sieć** → **0.10 Strefy** (mikro-maszyny, ramka, przeglądarka,
 aktualizacje przez sieć; ADR 0020, 0024, 0025) → **0.11 Pliki ze stref** (ADR 0027) → **0.12 Dźwięk** (ADR 0053) →
-**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → **0.23 Laptop** (jasność, ADR 0092) → **0.24 Zasoby i błędy z GitHuba** (ADR 0093) → **0.25 Wersje aplikacji ze Sklepu** (ADR 0094) → **0.28 Dwa języki** i ekran powitalny (ADR 0100–0103) → **0.29 Spokojny start i sen** (ADR 0108–0111) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
+**0.13 Bezpieczny start** (recovery, TPM) → **0.14 Aplikacje** (Sklep, Discord; ADR 0064; potem 0.14.8 Uniwersalizm — instalacja obok innych systemów, AMD, gładziki I2C, Wi-Fi) → **0.15–0.18 porządki i usprawnienia** (ADR 0075) → **0.19 Przeprowadzka** do repozytorium Kons-K1-Sovereign (ADR 0085) → **0.21 Skalowanie** interfejsu (ADR 0089) → **0.22 Gałąź Beta** (ADR 0090) → **0.23 Laptop** (jasność, ADR 0092) → **0.24 Zasoby i błędy z GitHuba** (ADR 0093) → **0.25 Wersje aplikacji ze Sklepu** (ADR 0094) → **0.28 Dwa języki** i ekran powitalny (ADR 0100–0103) → **0.29 Spokojny start i sen** (ADR 0108–0111) → **0.30 Gładzik, pendrive'y i dokumenty** (ADR 0113–0117) → **0.31 Bluetooth** (ADR 0127) → **0.32 Powiadomienia** (ADR 0128) → **0.33 Modularność jądra** (ADR 0134) → **0.34 Pewna instalacja, pamięć i sprzęt** (ADR 0135–0139) → do ustalenia → 1.0. Co gotowe, co teraz i który plan jest bieżący — tylko
 w `docs/DO_ZROBIENIA.txt` (tu tego nie powtarzamy). ADR-y i zamknięte plany mówią M0…M12 (żywe dokumenty — tylko numery wersji, ADR 0067) — tłumaczenie: tabela w ADR 0035 (M7 = 0.9,
 M8 = 0.10, M9 = 0.11, M5.3 Laptop = PATCH w dowolnej wersji) z poprawką ADR 0053 (M10 = 0.13, M12 = 0.14 — od ADR 0064: 0.15, od ADR 0069: 0.16; „0.12” i „0.13”
 w dokumentach sprzed 2026-11-22 to Bezpieczny start i Audyt, „0.14” sprzed 2026-11-27 — Audyt).

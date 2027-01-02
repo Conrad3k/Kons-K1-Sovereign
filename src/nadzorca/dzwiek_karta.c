@@ -6,7 +6,8 @@
  *    the start of the system and no sound card that K1 still starts again (karta_ratunek.c). The same moment without any
  *    card: DZWIEK_BEZ_KARTY. The microphone: a card that only records, else the playback card's (k1_mikrofon_dzwieku).
  *  - From USB (ADR 0138): headphones, a microphone or speakers with the owner's consent (zgoda_usb.c) play and record instead
- *    of the computer's own card while they are in — the service starts again with them, and again when they are gone.
+ *    of the computer's own card while they are in — the service starts again with them, and again when they are gone. One that
+ *    does not take the sound of K1 is left out (DZWIEK_ODMOWA, dzwiek_odmowa.c).
  *  - The nodes are opened and sent by a child process (dziecko.c): opening them wakes the codec. One at a time.
  *  - DZWIEK_OBUDZ: the service closed its playback and recording nodes and needs them again — with a = 1 only after the
  *    codec slept (the kernel sets it up anew when it wakes): we look at its state in sysfs instead of counting seconds.
@@ -35,7 +36,7 @@ struct wezly {
     int kontrolki;          /* the controls too: a service that does not have this card yet */
     unsigned long long znak; /* the controls node this card had, */
     unsigned long long znak_mik; /* …the microphone's card */
-    int usb;
+    int usb, mik_usb;
 };
 
 static struct wezly ma = { .karta = -1, .mik = -1 }; /* what the service has */
@@ -51,12 +52,14 @@ static double nastepne;      /* the next look for a card */
 static int nieudane;         /* nodes that did not open in a row */
 static double sen_od;        /* DZWIEK_OBUDZ: since when we wait for the codec's sleep, 0 not */
 static int obudz;            /* DZWIEK_OBUDZ waits (for the sleep, for the child) */
-static int sam_mikrofon = -1; /* the microphone-only card the service started again for (once: a node that fails) */
+static unsigned odmowy;      /* DZWIEK_ODMOWA, bits 1 << K1_DZW_WEZEL_*: wait for the child that sent the nodes */
+static int sam_mikrofon = -1; /* another card's microphone the service started again for (once: a node that fails) */
 
 void dzwiek_karta_nowa_usluga(void)
 {
     ma = (struct wezly){ .karta = -1, .mik = -1 };
     bez_karty_wyslano = obudz = nieudane = czeka_na_nowa = 0;
+    odmowy = 0;
     sen_od = nastepne = 0;
     praca.stara = 1;
 }
@@ -93,7 +96,7 @@ struct karty {
 };
 
 /* The controls node of card `karta`: another number when the kernel made it anew (devtmpfs), 0 when it is gone. */
-static unsigned long long znak_karty(int karta)
+unsigned long long dzwiek_znak_karty(int karta)
 {
     char p[64];
     struct stat st;
@@ -118,7 +121,7 @@ static int karta_usb(int nr)
     cel[n > 0 ? n : 0] = '\0';
     if (!k1_urz_na_usb(cel))
         return 0;
-    if (zgodne[nr] != 0 && zgodne[nr] == znak_karty(nr))
+    if (zgodne[nr] != 0 && zgodne[nr] == dzwiek_znak_karty(nr))
         return 1;
     for (int i = 0; i < 2; i++) { /* the interface's parent: the device */
         snprintf(p, sizeof p, SYS "/class/sound/card%d/device/../%s", nr, i == 0 ? "idVendor" : "idProduct");
@@ -132,7 +135,7 @@ static int karta_usb(int nr)
     snprintf(p, sizeof p, "%04x:%04x", id[0], id[1]);
     if (!zgoda_usb(K1_URZ_DZWIEK, p, id[0] << 16 | id[1], znak))
         return -1;
-    zgodne[nr] = znak_karty(nr);
+    zgodne[nr] = dzwiek_znak_karty(nr);
     return 1;
 }
 
@@ -174,8 +177,9 @@ static void zbierz(struct karty *k)
     for (nr = 0; nr < (int)N(usb); nr++)
         usb[nr] = gotowe >> nr & 1u ? karta_usb(nr) : 0;
     zgoda_usb_koniec_przegladu(K1_URZ_DZWIEK);
-    k->n = za_zgoda(k->odtw, k1_dzwiek_gotowe(k->odtw, k->n, gotowe), usb);
-    k->m = za_zgoda(k->nagr, k1_dzwiek_gotowe(k->nagr, k->m, gotowe), usb);
+    k->n = dzwiek_bez_odmow(k->odtw, za_zgoda(k->odtw, k1_dzwiek_gotowe(k->odtw, k->n, gotowe), usb), K1_DZW_WEZEL_ODTWARZANIE);
+    k->m = dzwiek_bez_odmow(k->nagr, za_zgoda(k->nagr, k1_dzwiek_gotowe(k->nagr, k->m, gotowe), usb), K1_DZW_WEZEL_NAGRYWANIE);
+    dzwiek_usb_wyslij(0);
 }
 
 /* No other card is on its way: HDMI alone will do, or there is no card. */
@@ -194,8 +198,9 @@ static int wybierz(struct wezly *w)
         return -1;
     j = k1_mikrofon_dzwieku(k.nagr, k.m, k.odtw, k.n, k.odtw[i].karta);
     *w = (struct wezly){ .karta = k.odtw[i].karta, .urz = k.odtw[i].urz, .mik = j >= 0 ? k.nagr[j].karta : -1,
-                         .mik_urz = j >= 0 ? k.nagr[j].urz : 0, .znak = znak_karty(k.odtw[i].karta), .usb = k.odtw[i].usb,
-                         .znak_mik = j >= 0 ? znak_karty(k.nagr[j].karta) : 0 };
+                         .mik_urz = j >= 0 ? k.nagr[j].urz : 0, .znak = dzwiek_znak_karty(k.odtw[i].karta), .usb = k.odtw[i].usb,
+                         .mik_usb = j >= 0 && k.nagr[j].usb,
+                         .znak_mik = j >= 0 ? dzwiek_znak_karty(k.nagr[j].karta) : 0 };
     return w->znak != 0 ? 0 : -1;
 }
 
@@ -255,7 +260,7 @@ static int wyslij(int kanal, int rodzaj, int karta, int urz, int fd)
 static void praca_wezly(const void *co, int kanal)
 {
     const struct wezly *w = co;
-    int kon = -1, odt, mik = -1;
+    int kon = -1, kon_mik = -1, odt, mik = -1;
     errno = 0;
     if (w->kontrolki && (kon = otworz_wezel("controlC", w->karta, -1, O_RDWR)) < 0) {
         praca.wynik->blad = errno;
@@ -268,7 +273,10 @@ static void praca_wezly(const void *co, int kanal)
     }
     if (w->mik >= 0 && (mik = otworz_wezel("pcmC", w->mik, w->mik_urz, O_RDONLY)) < 0)
         praca.wynik->mik = errno; /* K1 plays without a microphone */
+    if (mik >= 0 && w->kontrolki && w->mik != w->karta) /* without them it records as the card is set now */
+        kon_mik = otworz_wezel("controlC", w->mik, -1, O_RDWR);
     if ((kon >= 0 && wyslij(kanal, K1_DZW_WEZEL_KONTROLKI, w->karta, 0, kon) != 0) ||
+        (kon_mik >= 0 && wyslij(kanal, K1_DZW_WEZEL_KONTROLKI_MIK, w->mik, 0, kon_mik) != 0) ||
         wyslij(kanal, K1_DZW_WEZEL_ODTWARZANIE, w->karta, w->urz, odt) != 0 ||
         (mik >= 0 && wyslij(kanal, K1_DZW_WEZEL_NAGRYWANIE, w->mik, w->mik_urz, mik) != 0))
         praca.wynik->blad = errno ? errno : EIO;
@@ -313,7 +321,7 @@ static void udane(void)
                w->urz != 0 ? " (bez wyjścia analogowego — czekamy dalej na głośniki)" : "");
         if (w->mik >= 0)
             k1_log(TAG, "dźwięk: mikrofon — karta %d, urządzenie %d%s", w->mik, w->mik_urz,
-                   w->mik != w->karta ? " (sam mikrofon)" : "");
+                   w->mik_usb ? " (USB)" : "");
         else
             k1_log(TAG, "dźwięk: karta %d nie ma mikrofonu", w->karta);
         if (praca.wynik->mik != 0)
@@ -367,7 +375,7 @@ static void obsluz_prosbe(double t)
     sen_od = 0;
     obudz = 0;
     w.kontrolki = 0;
-    if (znak_karty(ma.karta) != ma.znak)
+    if (dzwiek_znak_karty(ma.karta) != ma.znak)
         nastepne = 0; /* the card is gone or made anew: inna_karta decides */
     else
         uruchom_prace(&w); /* not started: the service asks again */
@@ -380,7 +388,7 @@ static void inna_karta(void)
     const char *co = NULL;
     int nr;
     static unsigned long long zniknela; /* the card said gone (once) */
-    if (znak_karty(ma.karta) == 0 && zniknela != ma.znak) {
+    if (dzwiek_znak_karty(ma.karta) == 0 && zniknela != ma.znak) {
         zniknela = ma.znak;
         k1_log(TAG, "dźwięk: karta %d zniknęła", ma.karta);
         if (!ma.usb) /* somebody pulled it out */
@@ -395,16 +403,34 @@ static void inna_karta(void)
         co = "z USB gra i nagrywa";
     else if (w.urz == 0 && ma.urz != 0 && !ma.usb)
         co = "z wyjściem analogowym pojawiła się później";
-    else if (w.karta != ma.karta && znak_karty(ma.karta) != ma.znak)
+    else if (w.karta != ma.karta && dzwiek_znak_karty(ma.karta) != ma.znak)
         co = "zastępuje kartę, której już nie ma";
     else if (w.mik >= 0 && w.mik != ma.karta && w.mik != ma.mik && w.mik != sam_mikrofon)
-        co = "z samym mikrofonem pojawiła się później", nr = sam_mikrofon = w.mik;
-    else if (ma.mik >= 0 && ma.mik != ma.karta && znak_karty(ma.mik) != ma.znak_mik)
-        co = "z samym mikrofonem zniknęła", nr = ma.mik, sam_mikrofon = -1;
+        co = "z mikrofonem pojawiła się później", nr = sam_mikrofon = w.mik;
+    else if (ma.mik >= 0 && ma.mik != ma.karta && dzwiek_znak_karty(ma.mik) != ma.znak_mik)
+        co = "z mikrofonem zniknęła", nr = ma.mik, sam_mikrofon = -1;
     if (co == NULL)
         return;
     k1_log(TAG, "dźwięk: karta %d %s — usługa dźwięku od nowa", nr, co);
     usluga_od_nowa();
+}
+
+/* DZWIEK_ODMOWA — taken up once the child that sent the nodes ended (`ma` is then what the service has). */
+void dzwiek_karta_odmowa(int wezel)
+{
+    odmowy |= 1u << wezel;
+}
+
+static void obsluz_odmowy(void)
+{
+    int od_nowa = 0;
+    if (odmowy & 1u << K1_DZW_WEZEL_ODTWARZANIE && ma.usb)
+        dzwiek_odmowil(K1_DZW_WEZEL_ODTWARZANIE, ma.karta), od_nowa = 1;
+    if (odmowy & 1u << K1_DZW_WEZEL_NAGRYWANIE && ma.mik >= 0 && ma.mik_usb)
+        dzwiek_odmowil(K1_DZW_WEZEL_NAGRYWANIE, ma.mik), od_nowa = 1;
+    odmowy = 0;
+    if (od_nowa)
+        usluga_od_nowa();
 }
 
 /* How many entries of sysfs class sound begin with `przedrostek` and (koniec != 0) end with it — for the log. */
@@ -438,6 +464,10 @@ void dzwiek_karta_okresowe(double t, int zdarzenie)
         nastepne = 0; /* also after the child that works now (its end wakes the loop) */
     if (praca.pid != 0 || czeka_na_nowa)
         return;
+    if (odmowy != 0) {
+        obsluz_odmowy();
+        return;
+    }
     if (obudz)
         obsluz_prosbe(t);
     if (praca.pid != 0 || t < nastepne)
@@ -461,6 +491,8 @@ double dzwiek_karta_kiedy(double t)
 {
     if (dzwiek_kanal < 0 || praca.pid != 0 || czeka_na_nowa)
         return 0;
+    if (odmowy != 0)
+        return t;
     if (obudz)
         return t + SEN_CO_S;
     return ma.karta < 0 && !bez_karty_wyslano ? (nastepne > 0 ? nastepne : t) : 0;

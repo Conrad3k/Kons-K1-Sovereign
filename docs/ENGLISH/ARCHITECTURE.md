@@ -251,6 +251,8 @@ Details of flows that cross multiple parts of the system (summary: `AGENTS.md` �
 
 **Zone networking** goes exclusively through the VMM (Raptor Bridge, `docs/komponenty/raptor-bridge.md`); UDP voice calls require the `ROZMOWY` permission in the app's row. **GPU access** goes through the zone's graphics broker (`docs/komponenty/szybka-grafika.md`).
 
+**The computer's memory (ADR 0044, 0137, 0139):** every second `nadzorca` shares it out between the sessions by a plan — first what each one needs, then more for what is on the screen — and leaves each one its share through a balloon. The shares together are never more than the computer has (`docs/komponenty/pamiec.md`).
+
 **In tests**, QEMU boots `bzImage` + `initramfs.cpio` with the core on `/dev/vda` (`test-m1` and several scenarios), and receives zone images as virtio disks starting from `0x1b` (`uruchom-qemu.sh --obraz-strefy FILE[,FILE…]`). From the ISO, K1 takes the zone and driver images from the K1-EFI partition put together from its parts on the disc (ADR 0136).
 
 ### Updates, Rescue Mode, TPM, Release Chain, Release Image, Disk Map

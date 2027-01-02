@@ -170,13 +170,7 @@ int karta_uruchom(struct usluga *u, int strefa, int test, int karta_fd, int rodz
 
 int32_t karta_pamiec_mib(const struct usluga *u)
 {
-    char s[96];
-    long long b;
-    if (u == NULL || u->pid <= 0)
-        return 0;
-    snprintf(s, sizeof s, K1_CGROUP "/%s/memory.current", profile[u->profil].nazwa);
-    b = cgroup_liczba(s, NULL);
-    return b > 0 ? (int32_t)(b >> 20) : 0;
+    return u == NULL || u->pid <= 0 ? 0 : (int32_t)(grupa_uzyta(profile[u->profil].nazwa) >> 20);
 }
 
 struct usluga *karta_usluga_strefy(int baza, int nr)

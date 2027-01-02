@@ -93,6 +93,7 @@ void t_init_unkillable(void);
 void t_inventory(void);
 void t_screen_input(void);
 void t_sprzet(void);
+void t_nacisk(void); /* 0.33.7: programs wait for memory (PSI, ADR 0137) */
 void t_bateria(void);
 void t_malicious_ipc(void);
 void t_klatki_roota(void);

@@ -1,7 +1,7 @@
-# Pliki od producentów kart Wi-Fi, Bluetooth i kart graficznych wbudowane w jądro K1 (decyzja D3 planu 0.9.1, ADR 0041; karta
-# graficzna: 0.10.9 krok 2, ADR 0049) — jedna tabela.
-# Z niej scripts/oprogramowanie-kart.sh pobiera pliki z linux-firmware (wersja i adres: jadro/wersja.env), sprawdza
-# sumy i składa EXTRA_FIRMWARE dla jądra; podpis K1 obejmuje je razem z jądrem (k1.efi). Kodu tych plików nie widać —
+# Pliki od producentów kart Wi-Fi, Bluetooth i kart graficznych (decyzja D3 planu 0.9.1, ADR 0041; karta graficzna: ADR 0049) —
+# jedna tabela. Z niej scripts/oprogramowanie-kart.sh pobiera pliki z linux-firmware (wersja i adres: jadro/wersja.env) i sprawdza
+# sumy; trafiają do obrazu sterowniki.img (firmware/, ADR 0134), a w jądrze (EXTRA_FIRMWARE) zostaje tylko mikrokod AMD. Skrót obrazu
+# jest w rdzeniu, więc podpis K1 obejmuje je razem z jądrem. Kodu tych plików nie widać —
 # działają w karcie (RYZYKA). Nowa karta = wiersz tutaj (i sterownik w jadro/k1.config).
 # Kolumny: nazwa, o którą prosi sterownik (tak też w jądrze) | ścieżka w linux-firmware | SHA-256.
 # Bazę przepisów radiowych (regulatory.db i podpis .p7s) skrypt bierze z wireless-regdb (jadro/wersja.env).

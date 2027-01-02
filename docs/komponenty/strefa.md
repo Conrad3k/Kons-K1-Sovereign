@@ -55,12 +55,12 @@ stróż: …`). Tylko patrzy.
 - **Pamięć**: memfd z `MFD_NOEXEC_SEAL`, nigdy wykonywana przez K1. Od adresu 0 do 3 GiB, reszta od 4 GiB
   (`gosc_pamiec.dol`; `gp_wsk` nie przepuszcza zakresu przez dziurę), do 256 GiB. W dużych stronach po 2 MiB, gdy jądro
   K1 je złoży (`MADV_HUGEPAGE`).
-- **Granica i balon** (ADR 0044, 0137): gość dostaje górną granicę — pamięć komputera minus rezerwa K1, najwyżej tyle, ile mówi
-  ostatnia kolumna `K1_STREFY` (`pamiec_stref.c`) — ale
+- **Granica i balon** (ADR 0044, 0137, 0139; całość: `pamiec.md`): gość dostaje górną granicę — pamięć komputera minus rezerwa K1,
+  najwyżej tyle, ile mówi ostatnia kolumna `K1_STREFY` (`pamiec_stref.c`) — a balon zostawia mu przydział;
   K1 trzyma tylko strony, których dotknął. Wolne oddaje balon (`balon.c`, czyste `strony.c`): zgłoszone bloki
   i strony w balonie wracają do K1 przez `fallocate(PUNCH_HOLE)`. Ile ma być w balonie, mówi nadzorca (`STREFA_BALON`),
-  a VMM raz na sekundę mówi mu, ile strefa zużywa (`STREFA_PAMIEC`), a przy każdej zmianie — czy ktoś ją widzi albo słyszy i jak długo
-  jej programy czekają na pamięć (`STREFA_WAZNOSC`, `waznosc.c`; ADR 0137).
+  a VMM mówi mu, ile strefa zużywa (`STREFA_PAMIEC`: co sekundę przez pierwszą minutę i gdy pamięć się rusza, inaczej co 5 s), a przy
+  każdej zmianie — czy ktoś ją widzi albo słyszy i jak długo jej programy czekają na pamięć (`STREFA_WAZNOSC`, `waznosc.c`).
 - **Procesory**: wątek na procesor; tyle, ile mówi wiersz strefy, nigdy więcej, niż ma komputer (przeglądarka 8,
   Discord 4). Bezczynny procesor od razu zasypia (`KVM_CAP_HALT_POLL` = 0) — bez czekania czynnego, które grzeje laptop.
   W emulacji QEMU: jeden procesor, a gość z `highres=off`.

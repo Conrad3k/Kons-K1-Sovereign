@@ -83,7 +83,7 @@ K1 is the first release of the Kons system. It is covered by full update support
 
 ## Getting Started
 
-1. **Download** the USB image from [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) and write it to a USB stick (for example with Rufus).
+1. **Download** the USB image from [Releases](https://github.com/Conrad3k/Kons-K1-Sovereign/releases) and write it to a USB stick (for example with Rufus). For a virtual machine or a disc choose the ISO file - K1 can be installed from it too.
 2. **Start the computer from the stick.** The welcome screen asks for the language and the theme, and then shows the "Your computer" card - what K1 sees in it and whether fast graphics will be available - before you decide to install anything.
 3. **Use K1 from the stick or install it on a disk** - on the whole disk or beside Windows.
 
@@ -106,7 +106,8 @@ Step-by-step details are in the [manual](docs/ENGLISH/MANUAL.md).
 | **AMD**, integrated and dedicated | Supported |
 | **Intel**, integrated, from the Intel HD/UHD Graphics series (from the sixth generation of Core processors) and newer, up to Meteor Lake and Arrow Lake | Supported |
 | **Older cards** | K1 works normally, while web pages and third-party applications are drawn by the processor |
-| **The newest Intel chips and Arc cards** | Planned |
+| **The newest Intel chips and Arc cards** | Planned; the picture on the screen already works |
+| **NVIDIA** | The picture on the screen only, without acceleration |
 
 > [!WARNING]
 > **IMPORTANT:** GPU acceleration, especially on AMD, may contain bugs and cause visual artefacts. If you have epilepsy, we recommend not using acceleration before the 1.0.0 release.

@@ -59,7 +59,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `jasnosc.c` | podświetlenie ekranu (ADR 0092) |
 | `bateria.c`, `energia.c`, `energia_plan.c`, `energia_usb.c`, `energia_ust.c` | bateria; plany zasilania (ADR 0096), jeden plan na tym komputerze (ADR 0129), sen urządzeń USB, zapis planu |
 | `bluetooth.c` | gniazda Bluetooth, węzły klawiatur i kanały klientów usługi `bluetooth` (ADR 0127) |
-| `dzwiek.c`, `dzwiek_karta.c` | kanały klientów usługi dźwięku; karta dla niej: kiedy gotowa, jej węzły, sen kodeka (ADR 0098) |
+| `dzwiek.c`, `dzwiek_karta.c`, `dzwiek_odmowa.c` | kanały klientów usługi dźwięku; karta dla niej: kiedy gotowa, jej węzły, sen kodeka (ADR 0098); karty USB, które nie przyjmują dźwięku K1 |
 | `karta_ratunek.c` | karta sieciowa albo dźwiękowa, która nie odpowiada: sterownik od nowa, zejście z magistrali |
 | `zasoby.c`, `zasoby_siec.c` | liczby dla Zasobów: procesor, pamięć, bateria; sieć |
 | **Sieć** | |
@@ -88,7 +88,7 @@ Usługi w klatkach, kanały, urządzenia. Opis: `docs/komponenty/nadzorca.md`.
 | `strefy.c`, `strefy_zamyk.c`, `strefy_powod.c` | uruchamianie, zamykanie w tle, powód końca |
 | `strefy_ust.c`, `sesje.c` | ustawienia sesji; ich zapis w skarbcu (czyste) |
 | `strefy_siec.c` | połączenia stref na zewnątrz, także UDP (ADR 0043) |
-| `strefy_balon.c`, `pamiec_stref.c` | rozdzielacz: pamięć stref i całego komputera według ważności stref (ADR 0044, 0137) |
+| `strefy_balon.c`, `pamiec_stref.c` | rozdzielacz: pamięć stref i całego komputera (`komponenty/pamiec.md`; ADR 0044, 0137, 0139) |
 | `strefy_pliki.c`, `strefy_do.c`, `strefy_okno.c` | plik ze strefy do Plików; plik z Plików do strefy (ADR 0052); okno plików K1 dla programu strefy (ADR 0105) |
 | `strefy_powiad.c` | powiadomienia programów stref: zgoda, sprawdzenie tekstu, limit (ADR 0128) |
 | `obraz_strefy.c` | obrazy stref z miejsca A/B |
@@ -371,7 +371,7 @@ Opis: `docs/komponenty/dzwiek.md`.
 | Moduł | Co robi |
 |---|---|
 | `main.c`, `klienci.c`, `strumien.c` | pętla i mieszanie; kanały klientów; strumień jednego klienta w częstotliwości karty |
-| `karta.c`, `kontrolki.c`, `kodek.c` | odtwarzanie; głośność i wyjścia karty; sen karty |
+| `karta.c`, `parametry.c`, `kontrolki.c`, `kodek.c` | odtwarzanie; parametry węzła ALSA (też dla `nagrywanie.c`); głośność i wyjścia karty; sen karty |
 | `mikrofon.c`, `nagrywanie.c` | kto słyszy mikrofon; nagrywanie z karty |
 | `korektor.c`, `przestrzen.c` | korektor i Kons Spatial Audio w torze dźwięku (ADR 0055) |
 | `bezprzewodowe.c` | wyjście do słuchawek Bluetooth: pierścień usługi `bluetooth` zamiast karty (ADR 0127) |
@@ -410,7 +410,7 @@ Opis: `docs/komponenty/aplikacje.md`, `ustawienia.md`, `zasoby.md`, `pliki.md`, 
 | **Muzyka** `muzyka/main.c`, `muzyka/lista.c`, `muzyka/odtwarzacz.c` | okno, biblioteka na ekranie, odtwarzacz |
 | `muzyka/biblioteka.c`, `muzyka/dekoder.c`, `muzyka/granie.c`, `muzyka/kolejnosc.c` | pliki ze skarbca, dekoder muzyki, granie, kolejność i nazwy (czyste) |
 | **Zasoby** `zasoby/main.c`, `zasoby/plakietki.c`, `zasoby/wykres.c`, `zasoby/urzadzenia.c`, `zasoby/modele.c` | okno, plakietki, wykresy, które urządzenia, ich nazwy |
-| `zasoby/system.c`, `zasoby/siec.c`, `zasoby/karta.c` | procesor, pamięć i bateria; sieć; karty graficzne |
+| `zasoby/system.c`, `zasoby/pamiec.c`, `zasoby/siec.c`, `zasoby/karta.c` | procesor i bateria; pamięć i kto ją zajmuje; sieć; karty graficzne |
 | **Instalator** `instalacja/main.c`, `instalacja/ekrany.c`, `instalacja/uklad.c`, `instalacja/mapa_dysku.c`, `instalacja/obok.c`, `instalacja/ocena.c`, `instalacja/awaria.c` | okno, ekrany, układ, mapa dysku, obok innego systemu, co da się zrobić z każdym dyskiem, co powiedzieć po nieudanym zapisie |
 | **Sklep** `sklep/main.c`, `sklep/widok.c`, `sklep/karta.c`, `sklep/pytania.c` | okno, lista, karta aplikacji, pytania („Usunąć aplikację…?”, „Co ma otwierać…?”) |
 | **Ustawienia** `ustawienia/main.c` | okno i sekcje; każda sekcja to swój plik: |

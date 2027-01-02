@@ -83,6 +83,30 @@ static int o_strefie(const struct k1_komunikat *m)
     return 1;
 }
 
+/* What opens a window or a popover: 1 when it was that. */
+static int cos_otwiera(const struct k1_komunikat *m)
+{
+    switch (m->typ) {
+    case K1_KOM_AB_NIEUDANA: /* 0.10.5 step 1: a new version did not start */
+        wersja_nieudana(m);
+        return 1;
+    case K1_KOM_OCHRONA: /* 0.13.0 step 2: the TPM's windows */
+        ochrona_stan(m);
+        return 1;
+    case K1_KOM_DZWIEK_USB:
+        ochrona_dzwiek_usb(m);
+        return 1;
+    case K1_KOM_POKAZ_APL: /* an application got a file to open (ADR 0030) */
+        pokaz_aplikacje(m->a);
+        return 1;
+    case K1_KOM_BATERIA_POMIAR: /* 0.11.8 step 3: the battery's popover */
+        bateria_pomiar(m);
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 void odbierz_od_nadzorcy(void)
 {
     static int odrzucone;
@@ -139,22 +163,8 @@ void odbierz_od_nadzorcy(void)
             pamiec_malo(&m);
             continue;
         }
-        if (w == K1_ODB_JEST && m.typ == K1_KOM_AB_NIEUDANA) { /* 0.10.5 step 1: a new version did not start */
-            wersja_nieudana(&m);
+        if (w == K1_ODB_JEST && cos_otwiera(&m))
             continue;
-        }
-        if (w == K1_ODB_JEST && m.typ == K1_KOM_OCHRONA) { /* 0.13.0 step 2: the TPM's windows */
-            ochrona_stan(&m);
-            continue;
-        }
-        if (w == K1_ODB_JEST && m.typ == K1_KOM_POKAZ_APL) { /* an application got a file to open (ADR 0030) */
-            pokaz_aplikacje(m.a);
-            continue;
-        }
-        if (w == K1_ODB_JEST && m.typ == K1_KOM_BATERIA_POMIAR) { /* 0.11.8 step 3: the battery's popover */
-            bateria_pomiar(&m);
-            continue;
-        }
         if (w != K1_ODB_JEST || m.typ != K1_KOM_BATERIA) {
             if (odrzucone++ < 3)
                 k1_log(TAG, "kanał baterii: odrzucono komunikat");

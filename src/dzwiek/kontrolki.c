@@ -30,18 +30,24 @@
 #define NASZE_MAKS 32  /* the outputs' and the recording's switches and volumes of one card */
 
 static int kfd = -1;                      /* the controls, open while the card is there */
-static struct {
-    unsigned numid, ile;                  /* the control and its channels */
-    long wartosc;
-} nasze[NASZE_MAKS];
-static unsigned n_naszych;
+/* The controls of a card that K1 sets, and their values. */
+struct ustawiane {
+    struct {
+        unsigned numid, ile;              /* the control and its channels */
+        long wartosc;
+    } k[NASZE_MAKS];
+    unsigned n;
+    int usb;                              /* a card from USB (sound/usb) */
+    int mikrofonu;                        /* another card plays: only its recording */
+};
+static struct ustawiane nasze;            /* of the card that plays; from USB: headphones, as far as K1 knows */
+static int mikrofon_usb;                  /* the card that records, when it is another one, is from USB */
 static struct {
     unsigned numid;
     int mikrofon;                         /* 0.13.5: an outside microphone's jack, else the headphones' */
 } gniazda[GNIAZDA_MAKS];
 static unsigned n_gniazd;
 static int sluchawki, mikrofon;           /* something is in a headphone jack; in a microphone jack (0.13.5) */
-static int usb;                           /* a card from USB (sound/usb): headphones, as far as K1 knows */
 static int test_sluchawki;                /* the test program said so (QEMU's codec has no jacks) */
 
 /* The outputs: "<name> Playback Switch" / "<name> Playback Volume" (sound/hda/codecs/generic.c, the vmaster "Master"). */
@@ -57,10 +63,12 @@ static void drukowalne(unsigned char *s, size_t n)
 
 /* 1 for "<output> Playback Switch" (rodzaj 0) or "<output> Playback Volume" (rodzaj 1); 0.13.5: the recording's
  * "Capture Switch", "Capture Volume" (the parser's own names for its converters, every index). */
-static int wyjscie(const unsigned char *nazwa, int rodzaj)
+static int wyjscie(const struct ustawiane *u, const unsigned char *nazwa, int rodzaj)
 {
     const char *koniec = rodzaj ? " Playback Volume" : " Playback Switch";
-    if (usb)
+    if (u->mikrofonu && strstr((const char *)nazwa, "Playback") != NULL)
+        return 0;
+    if (u->usb)
         return k1_dzw_kontrolka_usb((const char *)nazwa, rodzaj);
     if (strcmp((const char *)nazwa, rodzaj ? "Capture Volume" : "Capture Switch") == 0)
         return 1;
@@ -102,17 +110,17 @@ static long zero_db(int fd, const struct snd_ctl_elem_info *in)
 }
 
 /* Our controls written: how many the card took (the error of the last other one in errno). */
-static unsigned zapisz_nasze(void)
+static unsigned zapisz(int fd, const struct ustawiane *u)
 {
     struct snd_ctl_elem_value *v = calloc(1, sizeof *v);
     unsigned przyjete = 0;
     int blad = 0;
-    for (unsigned i = 0; v != NULL && i < n_naszych; i++) {
+    for (unsigned i = 0; v != NULL && i < u->n; i++) {
         memset(v, 0, sizeof *v);
-        v->id.numid = nasze[i].numid;
-        for (unsigned j = 0; j < nasze[i].ile; j++)
-            v->value.integer.value[j] = nasze[i].wartosc;
-        if (ioctl(kfd, (int)SNDRV_CTL_IOCTL_ELEM_WRITE, v) >= 0)
+        v->id.numid = u->k[i].numid;
+        for (unsigned j = 0; j < u->k[i].ile; j++)
+            v->value.integer.value[j] = u->k[i].wartosc;
+        if (ioctl(fd, (int)SNDRV_CTL_IOCTL_ELEM_WRITE, v) >= 0)
             przyjete++;
         else
             blad = errno;
@@ -123,22 +131,22 @@ static unsigned zapisz_nasze(void)
 }
 
 /* One control: an output's switch (on) or its volume (0 dB) — remembered as ours. */
-static void nasza(int fd, const struct snd_ctl_elem_id *id)
+static void nasza(int fd, const struct snd_ctl_elem_id *id, struct ustawiane *u)
 {
     struct snd_ctl_elem_info in;
     int przelacznik;
     memset(&in, 0, sizeof in);
     in.id = *id;
-    if (n_naszych == NASZE_MAKS || id->iface != SNDRV_CTL_ELEM_IFACE_MIXER ||
+    if (u->n == NASZE_MAKS || id->iface != SNDRV_CTL_ELEM_IFACE_MIXER ||
         ioctl(fd, (int)SNDRV_CTL_IOCTL_ELEM_INFO, &in) != 0 || !(in.access & SNDRV_CTL_ELEM_ACCESS_WRITE) ||
         in.count == 0 || in.count > 128)
         return;
-    przelacznik = in.type == SNDRV_CTL_ELEM_TYPE_BOOLEAN && wyjscie(id->name, 0);
-    if (!przelacznik && !(in.type == SNDRV_CTL_ELEM_TYPE_INTEGER && wyjscie(id->name, 1)))
+    przelacznik = in.type == SNDRV_CTL_ELEM_TYPE_BOOLEAN && wyjscie(u, id->name, 0);
+    if (!przelacznik && !(in.type == SNDRV_CTL_ELEM_TYPE_INTEGER && wyjscie(u, id->name, 1)))
         return;
-    nasze[n_naszych].numid = in.id.numid;
-    nasze[n_naszych].ile = in.count;
-    nasze[n_naszych++].wartosc = przelacznik ? 1 : zero_db(fd, &in);
+    u->k[u->n].numid = in.id.numid;
+    u->k[u->n].ile = in.count;
+    u->k[u->n++].wartosc = przelacznik ? 1 : zero_db(fd, &in);
     k1_log(TAG, "kontrolka „%s”: %s", (const char *)id->name, przelacznik ? "włączona" : "0 dB");
 }
 
@@ -189,7 +197,7 @@ int kontrolki_fd(void)
 
 int kontrolki_wyjscie(void)
 {
-    return sluchawki || test_sluchawki || (usb && kfd >= 0) ? K1_DZW_WYJSCIE_SLUCHAWKI : K1_DZW_WYJSCIE_GLOSNIKI;
+    return sluchawki || test_sluchawki || (nasze.usb && kfd >= 0) ? K1_DZW_WYJSCIE_SLUCHAWKI : K1_DZW_WYJSCIE_GLOSNIKI;
 }
 
 void kontrolki_test_sluchawki(int sa)
@@ -217,7 +225,7 @@ void kontrolki_zapomnij(void)
     if (kfd >= 0)
         close(kfd);
     kfd = -1;
-    n_gniazd = n_naszych = 0;
+    n_gniazd = nasze.n = 0;
     sluchawki = mikrofon = 0;
 }
 
@@ -227,27 +235,30 @@ void kontrolki_sprawdz(void)
     unsigned odmowy;
     if (kfd < 0)
         return;
-    odmowy = n_naszych - zapisz_nasze();
+    odmowy = nasze.n - zapisz(kfd, &nasze);
     if (odmowy != 0 && odmowy != bylo)
-        k1_log(TAG, "kontrolki karty: %u z %u odrzucone (%s) — ponowię, gdy karta się obudzi", odmowy, n_naszych,
+        k1_log(TAG, "kontrolki karty: %u z %u odrzucone (%s) — ponowię, gdy karta się obudzi", odmowy, nasze.n,
                strerror(errno));
     bylo = odmowy;
 }
 
-void kontrolki_przyjmij(int fd)
+/* Every control of the card behind `fd`: the ones K1 sets into `u` (and written), the jacks only of the card that plays.
+ * Says the card's name. */
+static void ustaw_karte(int fd, struct ustawiane *u, int mikrofonu)
 {
-    int tak = 1;
     struct snd_ctl_card_info karta;
     struct snd_ctl_elem_list lista;
     struct snd_ctl_elem_id *id = calloc(ELEMENTY_MAKS, sizeof *id);
-    kontrolki_zapomnij(); /* nadzorca sends them with a card the service does not have yet */
     memset(&karta, 0, sizeof karta);
     memset(&lista, 0, sizeof lista);
-    usb = ioctl(fd, (int)SNDRV_CTL_IOCTL_CARD_INFO, &karta) == 0 && strcmp((const char *)karta.driver, "USB-Audio") == 0;
+    memset(u, 0, sizeof *u);
+    u->mikrofonu = mikrofonu;
+    u->usb = ioctl(fd, (int)SNDRV_CTL_IOCTL_CARD_INFO, &karta) == 0 && strcmp((const char *)karta.driver, "USB-Audio") == 0;
     if (karta.name[0] != '\0') {
         drukowalne(karta.name, sizeof karta.name);
         drukowalne(karta.mixername, sizeof karta.mixername);
-        k1_log(TAG, "karta %d: „%s”, kodek „%s”", karta.card, (const char *)karta.name, (const char *)karta.mixername);
+        k1_log(TAG, "karta %d%s: „%s”, kodek „%s”", karta.card, mikrofonu ? " (mikrofon)" : "", (const char *)karta.name,
+               (const char *)karta.mixername);
     }
     lista.space = ELEMENTY_MAKS;
     lista.pids = id;
@@ -257,12 +268,36 @@ void kontrolki_przyjmij(int fd)
     }
     for (unsigned i = 0; i < lista.used && i < ELEMENTY_MAKS; i++) {
         drukowalne(id[i].name, sizeof id[i].name);
-        nasza(fd, &id[i]);
-        gniazdo(fd, &id[i]);
+        nasza(fd, &id[i], u);
+        if (!mikrofonu)
+            gniazdo(fd, &id[i]);
     }
     free(id);
+    k1_log(TAG, "kontrolki karty: %u z %u ustawione", zapisz(fd, u), lista.count);
+}
+
+int kontrolki_usb(int mikrofonu)
+{
+    return mikrofonu ? mikrofon_usb : nasze.usb && kfd >= 0;
+}
+
+/* The microphone of a card that does not play (headphones from USB without one: the laptop's own; a microphone on the
+ * desk). Once is enough: the kernel keeps the values over the codec's sleep. */
+void kontrolki_mikrofonu(int fd)
+{
+    struct ustawiane u;
+    ustaw_karte(fd, &u, 1);
+    mikrofon_usb = u.usb;
+    close(fd);
+}
+
+void kontrolki_przyjmij(int fd)
+{
+    int tak = 1;
+    kontrolki_zapomnij(); /* nadzorca sends them with a card the service does not have yet */
+    ustaw_karte(fd, &nasze, 0);
+    mikrofon_usb = nasze.usb; /* until another card's controls say otherwise */
     kfd = fd;
-    k1_log(TAG, "kontrolki karty: %u z %u ustawione", zapisz_nasze(), lista.count);
     if (fcntl(fd, F_SETFL, O_NONBLOCK) != 0 || ioctl(fd, (int)SNDRV_CTL_IOCTL_SUBSCRIBE_EVENTS, &tak) != 0)
         n_gniazd = 0; /* no events of the jacks: the speakers and the built-in microphone always */
     gniazda_od_nowa();

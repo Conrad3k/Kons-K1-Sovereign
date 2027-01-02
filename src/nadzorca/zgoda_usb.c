@@ -14,7 +14,6 @@
 #include "k1_urz_wejscia.h"
 
 #define ZNANE_MAKS 16
-#define POCZATEK_S 30.0 /* s of K1's work: a card there by then was in the computer when it started */
 
 enum { Z_CZEKA = 1, Z_DOZWOLONA, Z_ODMOWA };
 
@@ -37,7 +36,7 @@ int zgoda_usb(int rodzaj, const char *nazwa, uint32_t id, const uint8_t znak[6])
     for (i = 0; i < n_znanych && (znane[i].rodzaj != rodzaj || znane[i].id != id || memcmp(znane[i].znak, znak, 6) != 0); i++)
         ;
     if (i == n_znanych) {
-        if (!wejscia_po_pulpicie() || k1_teraz() < POCZATEK_S)
+        if (!wejscia_po_pulpicie() || k1_teraz() < ZGODA_POCZATEK_S)
             return 1; /* not remembered: a copy of its ids that comes later asks */
         if (n_znanych == ZNANE_MAKS)
             i--; /* full: the newest instead of the last */

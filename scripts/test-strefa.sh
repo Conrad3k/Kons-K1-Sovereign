@@ -121,6 +121,8 @@ sprawdz("gość dostaje przy starcie skalę K1 (ADR 0089), język i motyw (ADR 0
         czekaj(r"K1-GOSC: start \(tryb \d+, skala 100 %, język polski, motyw jasny\)", czas=30))
 sprawdz("gość: pamięć kompresowana (zram w jądrze strefy, krok 3 — S26)",
         czekaj(r"K1-GOSC: pamięć kompresowana: \d+ MiB", czas=30))
+sprawdz("gość: jądro strefy powie, gdy jej programy czekają na pamięć (PSI, ADR 0137)",
+        czekaj(r"K1-GOSC: nacisk na pamięć: jądro da znać", czas=30))
 TYTUL = 40  # K1_STREFA_TYTUL (k1_okno.h): the bar ekran draws above the zone's picture, inside the 3 px outline
 
 
@@ -742,7 +744,8 @@ sprawdz("ROZDZIELACZ (0.10.1 krok 3): K1 poniżej rezerwy — nadzorca sam bierz
         "; ".join(re.findall(r"K1-NADZORCA: rozdzielacz:[^\n]*", q.tekst())[-3:]))
 sprawdz("fokus: okno strefy aktywne — gui mówi nadzorcy, która strefa ma fokus (STREFA_FOKUS)",
         czekaj(r"K1-NADZORCA: fokus: strefa 1", czas=60))
-sprawdz("Zasoby: sesja ze swoim przydziałem (używa … z …)", czekaj(r"K1-ZASOBY: strefa 1: używa \d+ MiB z [1-9]\d* MiB", czas=120))
+sprawdz("Zasoby: kto zajmuje pamięć — sesja z tym, co zajmuje naprawdę, i z plikami, które K1 odzyska (ADR 0139)",
+        czekaj(r"K1-ZASOBY: strefa 1: zajmuje [1-9]\d* MiB, z tego pliki \d+ MiB \(przydział [1-9]\d* MiB\)", czas=120))
 mp = czekaj(r"K1-GUI: okienko \(mało pamięci\): sesja 1 \(\d+ MiB\) Zamknij (\d+),(\d+); Później \d+,\d+", czas=180)
 sprawdz("MAŁO PAMIĘCI (D3): balon nie może wziąć więcej — okienko z sesją, jej pamięcią i „Zamknij”",
         mp and czekaj(r"K1-NADZORCA: mało pamięci: K1 ma -?\d+ MiB \(rezerwa \d+\), balony nie mogą wziąć więcej — okienko"))

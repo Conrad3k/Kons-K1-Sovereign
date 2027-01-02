@@ -96,8 +96,11 @@ const char *k1_dzw_format_nazwa(int format); /* NULL outside 0..MAKS */
 size_t k1_dzw_pierscien_bajty(int format, int hz); /* a ring of it at that rate; 0 outside either table */
 
 /* DZWIEK_KARTA a: which node of the card comes with it (0.13.5: its recording node, the microphone) */
-enum { K1_DZW_WEZEL_ODTWARZANIE = 1, K1_DZW_WEZEL_KONTROLKI = 2, K1_DZW_WEZEL_NAGRYWANIE = 3 };
-#define K1_DZW_WEZEL_MAKS 3
+enum { K1_DZW_WEZEL_ODTWARZANIE = 1, K1_DZW_WEZEL_KONTROLKI = 2, K1_DZW_WEZEL_NAGRYWANIE = 3,
+       K1_DZW_WEZEL_KONTROLKI_MIK = 4 }; /* the controls of the microphone's card, when another card plays */
+#define K1_DZW_WEZEL_MAKS 4
+/* DZWIEK_USB a: a sound card from USB does not play, does not record as K1 does */
+enum { K1_DZW_USB_NIE_GRA = 1, K1_DZW_USB_NIE_NAGRA = 2, K1_DZW_USB_BITY = 3 };
 /* DZWIEK_OTWORZ b, DZWIEK_ZAMKNIJ b (0.13.5): the stream a client plays, or the one it hears (the microphone); the client
  * BLUETOOTH only: the ring takes the sound of K1 — wireless headphones are the output while it is open (ADR 0127) */
 enum { K1_DZW_KIER_GRA = 0, K1_DZW_KIER_SLUCHA = 1, K1_DZW_KIER_WYJSCIE = 2 };

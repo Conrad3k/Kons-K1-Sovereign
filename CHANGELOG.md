@@ -11,6 +11,63 @@ K1: `k1-vX.Y.Z`. Historia wersji 0.1.0–0.18.1: `CHANGELOG.md` w poprzednim rep
 -----------------------------------------------------------------------------------------------------------------
 
 
+## [0.33.7] BETA — 2027-01-01
+
+**Two heavy applications can open at once on a 4 GB laptop without bringing it to its knees. K1 now plans the computer's memory instead of reacting to the lack of it: what you see comes first, nobody is promised memory the computer does not have, and no application loses a large piece of it at once. Resources shows who uses the memory, and the numbers add up. Also: USB sound cards K1 cannot play on are told so, and network updates repeat failed writes.**
+
+The fixes from the audit of 0.33.6 BETA and from the owner's stress test on an IdeaPad with 4 GB: the Browser and Discord opened together (#218). How smooth it feels can only be judged on a real laptop, so reports are welcome.
+
+### Changed
+- **Memory is shared out by a plan (ADR 0139).** Every second, and the moment something changes, each session first gets what its programs need; then what is on the screen gets more; the rest goes to files kept at hand. Before, every session believed it had about 3 GB and filled it with files while starting, so two of them took the whole computer.
+- **A session that is opening is protected.** It gets the room it needed the last time at once, K1 looks a few seconds ahead at how fast it grows, and nobody takes memory from it until it is up.
+- **Memory is taken little by little.** At most a quarter of what a session holds goes back in a second, and taking stops when its programs start to wait.
+- **The window you work in also gets the processor first.** Sessions nobody sees or hears give way.
+- **Resources → Memory: “Who uses the memory”.** One bar for the whole computer: K1, every session with everything it costs (its machine, graphics and films too), and what is free. The lighter part of a session is files K1 takes back when they are needed.
+
+### Fixed
+- **K1 reacts to a lack of memory at once.** The kernel's alarm described in 0.33.6 never rang: the kernel refused it, and only a line in the log said so. Now it works, and a test checks that it rings.
+- The cursor, the bar and the sound keep a part of memory the kernel never takes, so the desktop answers even on a full computer.
+- **USB headphones that do not play 48 kHz stereo** no longer silence the computer: the sound stays where it was, and K1 says why, on the desktop and in Settings → Sound.
+- An update over the network repeats failed writes of the boot files, as updates from a stick already do.
+- Resources: the list of services no longer counts files K1 can drop at any moment, so a session shows the same number there, under the bar and in the “Low memory” window.
+- The log no longer says that a zone “reports its memory too often” when it does not.
+
+### Under the hood
+- One document about memory for everyone who works on K1: `docs/komponenty/pamiec.md`. It also explains why Discord shows more here than in the Windows task manager: measured with the real Discord, 321 MB is its own memory and 227 MB its program files, which Windows counts elsewhere.
+- `pamiec_stref.c` is a pure planner with 20,000 random cases in its test, and 5,000 layouts must come to rest (no memory moved back and forth); a new model opens two applications at once (`test_pamiec_starty`). In that model the time Discord's programs spend short of memory falls to zero.
+- Cages: `memory.min` for what is seen and heard, `RLIMIT_NICE` for the zones. Inside a zone: `swappiness` 150 and `page-cluster` 0.
+- Housekeeping: playing and recording share one file for the parameters of a sound card (`src/dzwiek/parametry.c`); the memory panel has its own file in Resources; documents say again what the code does (drivers and the Browser on the ISO, sizes, licences).
+
+### Po polsku
+
+**Dwie ciężkie aplikacje można otworzyć naraz na laptopie z 4 GB i komputer przy tym nie klęka. K1 planuje teraz pamięć, zamiast reagować na jej brak: pierwsze jest to, co widać, nikt nie dostaje obietnicy bez pokrycia i żadna aplikacja nie traci dużego kawałka naraz. Zasoby pokazują, kto zajmuje pamięć, a liczby się zgadzają. Poza tym: karty dźwiękowe USB, na których K1 nie zagra, są o tym nazwane wprost, a aktualizacja przez sieć powtarza nieudane zapisy.**
+
+Poprawki z audytu 0.33.6 BETA i z testu właściciela na IdeaPadzie z 4 GB: Przeglądarka i Discord otwarte razem (#218). Płynność widać dopiero na prawdziwym laptopie, więc zgłoszenia mile widziane.
+
+Opis w K1: Spokojniejszy start kilku aplikacji naraz, pamięć dzielona z planem według tego, co widać, Zasoby mówią, kto ją zajmuje, i słuchawki USB, które nie pasują, nie wyciszają komputera.
+
+### Zmienione
+- **Pamięć dzielona według planu (ADR 0139).** Co sekundę i od razu, gdy coś się zmieni, każda sesja dostaje najpierw to, czego potrzebują jej programy, potem więcej ma to, co widać, a reszta idzie na pliki pod ręką. Przedtem każda sesja myślała, że ma ok. 3 GB, i przy starcie zapełniała je plikami, więc dwie zajmowały cały komputer.
+- **Otwierająca się sesja jest chroniona.** Od razu dostaje miejsce, którego potrzebowała poprzednio, K1 patrzy kilka sekund naprzód, jak szybko rośnie, i nikt nie zabiera jej pamięci, dopóki nie wstanie.
+- **Pamięć zabiera się po trochu.** Najwyżej jedna czwarta tego, co sesja trzyma, na sekundę, a gdy jej programy zaczynają czekać, zabieranie staje.
+- **Okno, w którym się pracuje, ma też pierwszeństwo do procesora.** Sesje, których nikt nie widzi ani nie słyszy, ustępują.
+- **Zasoby → Pamięć: „Kto zajmuje pamięć”.** Jeden pasek na cały komputer: K1, każda sesja ze wszystkim, co kosztuje (także jej maszyna, grafika i filmy), i to, co wolne. Jaśniejsza część sesji to pliki, które K1 odbierze, gdy będą potrzebne.
+
+### Naprawione
+- **K1 od razu reaguje na brak pamięci.** Alarm jądra opisany przy 0.33.6 nigdy nie zadzwonił: jądro go odrzucało, a mówił o tym tylko wiersz w logu. Teraz działa, a test sprawdza, że dzwoni.
+- Kursor, pasek i dźwięk mają część pamięci, której jądro nie zabiera, więc pulpit odpowiada także na pełnym komputerze.
+- **Słuchawki USB, które nie grają 48 kHz stereo,** nie wyciszają już komputera: dźwięk zostaje tam, gdzie był, a K1 mówi dlaczego, na pulpicie i w Ustawieniach → Dźwięk.
+- Aktualizacja przez sieć powtarza nieudane zapisy plików startowych, tak jak ta z pendrive'a.
+- Zasoby: lista usług nie liczy już plików, które K1 może w każdej chwili zrzucić, więc sesja ma tę samą liczbę tam, pod paskiem i w okienku „Mało pamięci”.
+- Log nie twierdzi już, że strefa „podaje pamięć za często”, gdy tak nie jest.
+
+### Od środka
+- Jeden dokument o pamięci dla każdego, kto pracuje nad K1: `docs/komponenty/pamiec.md`. Wyjaśnia też, dlaczego Discord pokazuje tu więcej niż w menedżerze zadań Windows: zmierzone na prawdziwym Discordzie 321 MB to jego własna pamięć, a 227 MB jego pliki, które Windows liczy gdzie indziej.
+- `pamiec_stref.c` to czysty plan z 20 000 losowych układów w teście, a 5000 układów musi się uspokoić (żadnego przerzucania pamięci tam i z powrotem); nowy model otwiera dwie aplikacje naraz (`test_pamiec_starty`). W tym modelu czas, w którym programom Discorda brakuje pamięci, spada do zera.
+- Klatki: `memory.min` dla tego, co widać i słychać, `RLIMIT_NICE` dla stref. Wewnątrz strefy: `swappiness` 150 i `page-cluster` 0.
+- Porządki: odtwarzanie i nagrywanie mają jeden plik z parametrami karty dźwiękowej (`src/dzwiek/parametry.c`); panel pamięci w Zasobach ma własny plik; dokumenty znów mówią to, co robi kod (sterowniki i Przeglądarka na ISO, rozmiary, licencje).
+
+
 ## [0.33.6] BETA — 2027-01-01
 
 **An installer that does not give up on a weak disk, memory that follows the window you are looking at, and a lot more hardware. K1 tries the disk before it wipes anything, repeats failed writes, goes on after an interruption and keeps a second copy of the system. The ISO image now holds everything: you can install from it, with the drivers and the Browser. Sessions get memory at once, by importance. New: USB headphones and sound cards, more Wi-Fi cards, touchpads, laptop speakers and virtual machines.**

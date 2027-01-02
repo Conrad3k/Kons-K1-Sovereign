@@ -73,14 +73,16 @@ static uint32_t granica_strefy(const struct k1_strefa_opis *z, struct k1_profil 
 }
 
 /* The guest's memory at the start and what the VMM needs fit in what is free now — with what the running sessions'
- * balloons may still give (0.10.1 step 3, S5: on 4 GB a second session can start when the first one is light). */
+ * balloons may still give (0.10.1 step 3, S5: on 4 GB a second session can start when the first one is light), and without what
+ * a session that is still opening was promised (ADR 0139). */
 static int jest_pamiec(const struct k1_strefa_opis *z)
 {
     struct sysinfo si;
     long long wolne;
     if (sysinfo(&si) != 0 || si.mem_unit == 0)
         return 1;
-    wolne = (long long)si.totalram * si.mem_unit - pamiec_uzyta(&si) + (strefy_moga_oddac() << 20);
+    wolne = (long long)si.totalram * si.mem_unit - pamiec_uzyta(&si);
+    wolne = (long long)strefy_na_nowa(wolne >> 20) * (1 << 20);
     return wolne >= (long long)((uint64_t)z->pamiec_mib << 20) + (long long)ZAPAS_PAMIECI;
 }
 
@@ -91,7 +93,7 @@ static int otworz(const struct k1_strefa_opis *z, int *fd)
     fd[1] = open(DEV "/kvm", O_RDWR | O_CLOEXEC);
     if (fd[1] < 0) {
         k1_log(TAG, "strefa %d: brak wirtualizacji (/dev/kvm: %s) — włącz ją w BIOS-ie", z->nr, strerror(errno));
-        /* 0.31.0: started from the ISO there is no image either, so switching virtualization on would change nothing */
+        /* 0.31.0: when there is no image either, switching virtualization on would change nothing */
         fd[3] = obraz_strefy_otworz(z->baza[0] ? z->baza : z->obraz);
         return fd[3] < 0 ? K1_STREFA_BRAK_OBRAZU : K1_STREFA_BEZ_WIRTUALIZACJI;
     }

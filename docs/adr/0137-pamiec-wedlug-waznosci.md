@@ -1,6 +1,7 @@
 # 0137. Pamięć komputera według ważności okien
 
-- Status: Przyjęty; wdrożony w 0.33.6 (Beta)
+- Status: Przyjęty; wdrożony w 0.33.6 (Beta); pkt 2 i 4 i progi zmienia ADR 0139 (podział z planem), a wyzwalacz z pkt 5 działa naprawdę
+  dopiero od 0.33.7 — jądro go odrzucało, bo był zakładany po zamknięciu klatki nadzorcy
 - Data: 2027-01-01
 - Dotyczy: ADR 0044 (zmienia T3 i T6; T1, T2, T4, T5 zostają), ADR 0051 (pełny ekran), ADR 0070 (pamięć na start);
   RYZYKA R89, R90; zgłoszenie #218

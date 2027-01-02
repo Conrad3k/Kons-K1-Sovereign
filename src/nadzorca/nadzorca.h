@@ -439,7 +439,7 @@ void strefa_pamiec(int nr, const struct k1_komunikat *k);
 int strefa_pamiec_koniec(int nr);             /* the last numbers to the log; 1: K1 closed it for memory */
 void strefa_balon(int nr, int32_t mib);       /* the test program's target: the test decides from now on */
 void strefa_fokus(int nr);                    /* gui: the zone whose window has the focus (0: none) */
-int64_t strefy_moga_oddac(void);              /* MiB the running sessions' balloons may still give */
+int64_t strefy_na_nowa(int64_t dostepna);     /* MiB a session that opens now can count on, when K1 has `dostepna` */
 void strefy_przydzial(int fd);                /* every running zone's share (STREFA_PRZYDZIAL) */
 void strefy_rozdziel(void);                   /* every loop; works once a second while a zone runs, sooner after a change */
 double strefy_rozdziel_kiedy(void);           /* when it wants to work next, -1: no zone */
@@ -523,6 +523,7 @@ struct k1_usb_urzadzenie;
 void usb_opis(int kat, const char *urz, struct k1_usb_urzadzenie *u, char *produkt, size_t n); /* k1_usb_siec.h */
 void sprzet_brak_wyslij(int nowy); /* sprzet_brak.c: the devices without a driver, to Ustawienia */
 /* zgoda_usb.c — a new network or sound card from USB asks first (rodzaj: K1_URZ_KARTA_SIECI, K1_URZ_DZWIEK) */
+#define ZGODA_POCZATEK_S 30.0 /* s of K1's work: a card there by then was in the computer when it started */
 int zgoda_usb(int rodzaj, const char *nazwa, uint32_t id, const uint8_t znak[6]); /* 1: it may work */
 void zgoda_usb_koniec_przegladu(int rodzaj);
 int zgoda_usb_czeka(int rodzaj);      /* how many wait */
@@ -655,10 +656,17 @@ void obsluz_bluetooth(void);  /* the service's requests: a connection, a node of
 /* dzwiek_karta.c (ADR 0098): the card for the service — when it is ready, its nodes, the codec's sleep */
 void dzwiek_karta_nowa_usluga(void);
 void dzwiek_karta_prosba(int po_snie);
+void dzwiek_karta_odmowa(int wezel);  /* DZWIEK_ODMOWA: the service's card does not take the sound of K1 */
+unsigned long long dzwiek_znak_karty(int karta); /* its controls node: another one when it came again, 0 gone */
 int dzwiek_karta_koniec(pid_t pid, int status);
 void dzwiek_karta_okresowe(double t, int zdarzenie);
 double dzwiek_karta_kiedy(double t); /* when the loop has to look again; 0: on an event */
 int dzwiek_karta_analogowa(void);    /* 1: an analog output is ready */
+/* dzwiek_odmowa.c: the cards from USB that do not take the sound of K1 */
+struct k1_wezel_dzwieku;
+void dzwiek_odmowil(int wezel, int karta);
+int dzwiek_bez_odmow(struct k1_wezel_dzwieku *w, int n, int wezel);
+void dzwiek_usb_wyslij(int nowy);    /* DZWIEK_USB to Ustawienia, when it changed (`nowy`: always) */
 
 /* filmy.c — the film decoder (0.10.9 step 2, ADR 0049): the render node of the i915 card for it alone */
 extern int filmy_kanal;            /* our end of the question's channel (what the card decodes) */
@@ -877,6 +885,7 @@ extern int zasoby_kanal;
 /* A number in a cgroup file: the value of `klucz` ("oom", "usage_usec") in a key-value file, or the file's single number
  * (klucz NULL); -1 if missing. */
 long long cgroup_liczba(const char *sciezka, const char *klucz);
+long long grupa_uzyta(const char *nazwa); /* a cage's memory without the files the kernel can drop, B */
 extern int bateria_kanal;
 extern int ustaw_kanal;
 extern int plik_kanal[K1_APL_MAKS + 1]; /* uslugi.c: an application's fd 5 — a file to open (Pliki: a place; 0.8.0) */

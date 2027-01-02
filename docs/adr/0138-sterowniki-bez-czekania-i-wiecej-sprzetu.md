@@ -56,7 +56,7 @@ Lista sprzętu też miała dziury, których brak modułów w pamięci już nie t
 - **Kamery:** potrzebują własnej drogi do stref i własnej zgody (jak mikrofon, ADR 0065).
 
 ## Konsekwencje
-- `sterowniki.img` rośnie z 62 do ok. 150 MiB — na dysku i w pobieranej aktualizacji, nie w pamięci.
+- `sterowniki.img` rośnie z 62 do ok. 96 MiB — na dysku i w pobieranej aktualizacji, nie w pamięci.
 - Więcej zamkniętych plików producentów (R71): każdy działa w swojej karcie i tylko wtedy, gdy ta karta jest w komputerze.
 - Większość nowych sterowników sprawdzono tylko tak, jak się da bez sprzętu: budują się, wchodzą do indeksu i pasują do nazw urządzeń.
   Na laptopach testowych działają te, których te laptopy używają; reszta czeka na zgłoszenia.

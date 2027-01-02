@@ -45,10 +45,10 @@ static int przygotuj(void)
         k1_koniec(TAG, "cgroup: nie można włączyć kontrolerów memory i pids: %s", strerror(errno));
     test_przygotuj(); /* test image: outside our sandbox */
     ladowacz_przygotuj(); /* 0.33.0 (ADR 0134): outside our sandbox so nadzorca stays without CAP_SYS_MODULE */
+    nacisk_start(); /* ADR 0137: before the sandbox — the kernel wants CAP_SYS_RESOURCE for a window of a second */
     klatka_nadzorcy(); /* 0.29.5 (ADR 0112): from here on nadzorca can do only what it needs */
 
     uevent_otworz(); /* before the first look at any device: nothing that comes in between is missed */
-    nacisk_start(); /* ADR 0137: before the cage closes (the kernel asks for a capability) */
     k1_bat_hist_init(&bat_hist, BATERIA_PROBKA);
     rozruch_wydanie();
     tpm_start(); /* 0.13.0 step 2: before skarbiec (an older K1 does not open the data) */

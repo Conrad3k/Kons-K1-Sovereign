@@ -71,7 +71,8 @@ int k1_dzwiek_karty_graficznej(unsigned producent);
  * `karta` and every playback device `odtw`: the lowest one of a card that only records — a laptop's own digital
  * microphone on a processor's audio coprocessor (AMD ACP: the card "acp6x"), its codec card having just the headset jack;
  * else the lowest one of the playback card. ADR 0138: before both the microphone of the USB card that plays (a headset),
- * then the newest USB card that only records (a microphone on the desk). Index into `nagr`, -1: none. */
+ * then the newest USB card that only records (a microphone on the desk). Last, when the card that plays has none (USB
+ * headphones without a microphone): the computer's other card. Index into `nagr`, -1: none. */
 int k1_mikrofon_dzwieku(const struct k1_wezel_dzwieku *nagr, int n, const struct k1_wezel_dzwieku *odtw, int m,
                         int karta);
 

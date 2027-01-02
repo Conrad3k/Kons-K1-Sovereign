@@ -278,8 +278,9 @@ enum k1_komunikat_typ {
                                    * K1_DZW_WYJSCIE_* (BRAK: no card — then a=b=0), d,e=0 — ekran shows its pill */
     /* 0.12.0 step 1 (ADR 0054): sound — formats and limits: k1_dzwiek.h; obiekt=0 in every one. nadzorca → the sound
      * service (its fd 3, one way: K1_KIER_STEROWANIE) */
-    K1_KOM_DZWIEK_KARTA = 4,       /* a=K1_DZW_WEZEL_* (ODTWARZANIE, 0.13.5: NAGRYWANIE: b=the card, c=its device; KONTROLKI:
-                                    * b=the card, c=0; 0..K1_DZW_KARTA_NR_MAKS), d=e=0; + 1 fd: that node of /dev/snd */
+    K1_KOM_DZWIEK_KARTA = 4,       /* a=K1_DZW_WEZEL_* (ODTWARZANIE, 0.13.5: NAGRYWANIE: b=the card, c=its device; KONTROLKI,
+                                    * KONTROLKI_MIK: b=the card, c=0; 0..K1_DZW_KARTA_NR_MAKS), d=e=0; + 1 fd: that node of
+                                    * /dev/snd */
     K1_KOM_DZWIEK_KLIENT = 5,      /* a=the client's row 1..K1_DZW_KLIENCI_MAKS, b=its UID 0..65535, c=its zone 1..K1_STREFY_MAKS
                                     * for a client STREFA (step 3), else 0, d=1 it may hear the microphone (0.13.5 step 2:
                                     * a client STREFA whose session has the switch "Mikrofon"; else 0), e=0; + 1 fd: the
@@ -692,9 +693,10 @@ enum k1_komunikat_typ {
     K1_KOM_STREFA_FOKUS = 177,     /* gui → nadzorca (its fd 4): obiekt=0, a=the zone whose window has the focus
                                     * 0..K1_STREFY_MAKS (0: none), b..e=0 — a hint for the rozdzielacz, nothing more */
     K1_KOM_STREFA_PRZYDZIAL = 178, /* nadzorca → Zasoby (fd 4, once a second) and gui (fd 5, right before MALO_PAMIECI):
-                                    * obiekt=a running zone, a=what it uses (the guest's memory K1 holds), b=what it may
-                                    * get (its upper limit minus K1's target of its balloon), MiB 0..K1_STREFA_PAMIEC_MAKS;
-                                    * c=1 its window has the focus (0, 1); d=e=0 */
+                                    * obiekt=a running zone, a=what it takes of the computer (its guest, VMM, pictures and
+                                    * films), b=its share: how big its guest may be now, MiB 0..K1_STREFA_PAMIEC_MAKS; c=1 its
+                                    * window has the focus (0, 1); d=of a: its page cache, which K1 takes back when it needs
+                                    * the memory (0..a); e=0 */
     K1_KOM_MALO_PAMIECI = 179,     /* nadzorca → gui (fd 5): obiekt=0, a=MiB K1 has free 0..K1_PAMIEC_MAKS_MIB, b=bit nr-1:
                                     * zone nr is in the window (bits of zones 1..K1_STREFY_MAKS only, not 0), c..e=0 */
     /* nadzorca → siec */
@@ -1113,6 +1115,12 @@ enum k1_komunikat_typ {
     K1_KOM_SPRZET_BRAK = 363,       /* nadzorca → Ustawienia (fd 3): the devices no driver took (ADR 0138, k1_bez_ster.h,
                                      * k1_kom_ladowacz.c):
                                      * obiekt=0, a=their kinds, bits K1_BRAK_* (0: none), b=how many 0..K1_BRAK_MAKS, c..e=0 */
+    /* 0.33.7: a sound card from USB that does not take the sound of K1 (48 kHz; stereo to play) */
+    K1_KOM_DZWIEK_ODMOWA = 364,     /* dzwiek → nadzorca (fd 3), right after the node came: obiekt=0, a=K1_DZW_WEZEL_ODTWARZANIE
+                                     * / NAGRYWANIE, b..e=0 — nadzorca starts the service again without that node */
+    K1_KOM_DZWIEK_USB = 365,        /* nadzorca → gui (fd 5), Ustawienia (fd 3): obiekt=0, a=K1_DZW_USB_* what the cards in
+                                     * the computer now do not do (0: nothing like that), b=1 one was plugged in just now
+                                     * (gui says it in a window; then a != 0), c..e=0 */
 };
 #define K1_HTTPS_CZAS_MIN 1577836800u /* 2020-01-01 */
 #define K1_HTTPS_CZAS_MAKS 4102444800u /* 2100-01-01 */
@@ -1136,7 +1144,7 @@ enum { K1_SEN_NIE_BYLO = 0, K1_SEN_UDANE = 1, K1_SEN_NIEUDANE = 2 };
 /* STREFA_WAZNOSC a: nobody sees or hears the zone; nobody sees it, but it plays, records or works for K1; its window is seen */
 enum { K1_WAZNOSC_UKRYTA = 0, K1_WAZNOSC_GRA = 1, K1_WAZNOSC_WIDOCZNA = 2, K1_WAZNOSC_MAKS = K1_WAZNOSC_WIDOCZNA };
 #define K1_STREFA_NACISK_MAKS 1000
-#define K1_KOM_TYP_MAKS K1_KOM_SPRZET_BRAK /* the highest type in use (the checks: test_komunikat) */
+#define K1_KOM_TYP_MAKS K1_KOM_DZWIEK_USB /* the highest type in use (the checks: test_komunikat) */
 
 /* What K1 started from (POWITANIE a): a disk of the computer (or unknown: no welcome screen), a K1 stick — the Instalator
  * can copy it —, a disc (the ISO: nothing to copy, nothing lasts). */
